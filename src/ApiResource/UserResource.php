@@ -7,8 +7,8 @@ namespace App\ApiResource;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Patch;
-use App\State\CurrentUserPatchProcessor;
-use App\State\CurrentUserProvider;
+use App\State\User\CurrentUserPatchProcessor;
+use App\State\User\CurrentUserProvider;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -36,7 +36,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 )]
 class UserResource
 {
-    private const string INPUT = 'Inout';
+    private const string INPUT = 'Input';
     private const string OUTPUT = 'Output';
 
     #[Groups([self::OUTPUT])]
@@ -50,14 +50,17 @@ class UserResource
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Positive]
+    #[Assert\NotNull]
     public int $height;
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Positive]
+    #[Assert\NotNull]
     public int $targetWeight;
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Date]
+    #[Assert\NotNull]
     public string $dateOfBirth;
 
     #[Groups([self::INPUT])]
