@@ -21,4 +21,23 @@ class HeartParametersRepository extends ServiceEntityRepository
         $this->getEntityManager()->persist($heartParameters);
         $this->getEntityManager()->flush();
     }
+
+    /**
+     * @return array<int, HeartParameters>
+     */
+    public function findByUserAndSince(int $userId, ?\DateTimeImmutable $since = null): array
+    {
+        $queryBuilder = $this->createQueryBuilder('hp')
+            ->where('hp.user = :userId')
+            ->setParameter('userId', $userId)
+            ->orderBy('hp.date', 'DESC');
+
+        if ($since !== null) {
+            $queryBuilder->andWhere('hp.date >= :since')
+                ->setParameter('since', $since);
+        }
+
+        return $queryBuilder->getQuery()
+            ->getResult();
+    }
 }
