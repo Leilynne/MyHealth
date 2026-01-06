@@ -6,7 +6,7 @@ namespace App\State\FoodIntake;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
-use App\ApiResource\MedicationScheduleResource;
+use App\ApiResource\FoodIntakeResource;
 use App\Repository\FoodIntakeRepository;
 use App\Security\SecurityHelperTrait;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -30,7 +30,7 @@ readonly class FoodIntakeDeleteProcessor implements ProcessorInterface
     }
 
     /**
-     * @param MedicationScheduleResource $data
+     * @param FoodIntakeResource $data
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): void
     {
