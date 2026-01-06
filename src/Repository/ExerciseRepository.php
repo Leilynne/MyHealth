@@ -29,10 +29,11 @@ class ExerciseRepository extends ServiceEntityRepository
             ->setParameter('exerciseId', $exerciseId)
             ->andWhere(
                 $queryBuilder->expr()->orX(
-                    'e.system = true',
+                    'e.system = :isSystem',
                     'e.user = :userId'
                 ),
-            )->setParameter('userId', $userId);
+            )->setParameter('userId', $userId)
+            ->setParameter('isSystem', true);
 
         return $queryBuilder->getQuery()->getSingleResult();
     }
@@ -45,16 +46,18 @@ class ExerciseRepository extends ServiceEntityRepository
         $queryBuilder = $this->createQueryBuilder('e');
 
         $expr = $queryBuilder->expr()->orX(
-            'e.system = true',
+            'e.system = :isSystem',
             'e.user = :userId'
         );
 
         $queryBuilder->where($expr)
-            ->setParameter('userId', $userId);
+            ->setParameter('userId', $userId)
+            ->setParameter('isSystem', true);
 
         if (null !== $partialName) {
-            $queryBuilder->andWhere('LOWER(e.name) LIKE LOWER(:partialName)')
-                ->setParameter('partialName', '%' . $partialName . '%');
+            $partialName = trim(mb_strtolower($partialName));
+            $queryBuilder->andWhere('LOWER(e.name) LIKE :partialName')
+                ->setParameter('partialName', "%$partialName%");
         }
 
         $queryBuilder->orderBy('e.name', 'ASC');

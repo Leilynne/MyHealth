@@ -8,6 +8,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use App\ApiResource\ExerciseResource;
 use App\ApiResource\Filter\NameFilter;
+use App\Mapper\ExerciseMapper;
 use App\Repository\ExerciseRepository;
 use App\Security\SecurityHelperTrait;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -22,6 +23,7 @@ readonly class ExerciseCollectionProvider implements ProviderInterface
     public function __construct(
         private Security $security,
         private ExerciseRepository $exerciseRepository,
+        private ExerciseMapper $exerciseMapper,
     ) {
     }
 
@@ -44,15 +46,7 @@ readonly class ExerciseCollectionProvider implements ProviderInterface
         $output = [];
 
         foreach ($exercises as $exercise) {
-            $resource = new ExerciseResource();
-
-            $resource->id = $exercise->getId();
-            $resource->kcalPerHour = $exercise->getKcalPerHour();
-            $resource->name = $exercise->getName();
-            $resource->description = $exercise->getDescription();
-            $resource->isSystem = $exercise->isSystem();
-
-            $output[] = $resource;
+            $output[] = $this->exerciseMapper->mapEntityToResource($exercise);
         }
 
         return $output;
