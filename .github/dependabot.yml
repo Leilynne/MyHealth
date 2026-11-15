@@ -1,0 +1,73 @@
+# Dependabot configuration: keeps PHP packages and Docker images up to date.
+# https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+version: 2
+
+updates:
+  # PHP dependencies (composer.json / composer.lock)
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Yekaterinburg
+    # Raise the constraint in composer.json together with the lock file
+    versioning-strategy: increase
+    open-pull-requests-limit: 15
+    cooldown:
+      default-days: 3
+      semver-major-days: 14
+    labels: [dependencies, php]
+    commit-message:
+      prefix: "composer"
+      prefix-development: "composer-dev"
+      include: scope
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      symfony:
+        patterns: ["symfony/*"]
+        update-types: [minor, patch]
+      api-platform:
+        patterns: ["api-platform/*"]
+      doctrine:
+        patterns: ["doctrine/*"]
+        update-types: [minor, patch]
+      dev-tools:
+        dependency-type: development
+        update-types: [minor, patch]
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # Base images in Dockerfile (FrankenPHP / PHP)
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Yekaterinburg
+    open-pull-requests-limit: 5
+    labels: [dependencies, docker]
+    commit-message:
+      prefix: "docker"
+    groups:
+      docker-images:
+        patterns: ["*"]
+
+  # Images referenced in compose.yaml / compose.*.yaml
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Yekaterinburg
+    open-pull-requests-limit: 5
+    labels: [dependencies, docker]
+    commit-message:
+      prefix: "compose"
+    groups:
+      compose-images:
+        patterns: ["*"]
