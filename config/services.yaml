@@ -7,6 +7,8 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Default for the TRUSTED_PROXIES env var (loopback + Docker/private networks)
+    env(TRUSTED_PROXIES): '127.0.0.1,PRIVATE_SUBNETS'
 
 services:
     # default configuration for services in *this* file
