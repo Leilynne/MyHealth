@@ -1,0 +1,12 @@
+# Production overlay. Preserve the established myhealth project and database volume.
+services:
+  php:
+    image: ${MYHEALTH_PHP_IMAGE:?Set the immutable release image}
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_RUNTIME_OPTIONS: '{"disable_dotenv":true}'
+      APP_SECRET: ${APP_SECRET:?Set the production application secret}
+      DATABASE_URL: ${DATABASE_URL:?Set the production database URL}
+      DEFAULT_URI: ${DEFAULT_URI:-https://myhealth.hellsingoff.org}
+      CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:?Set the production CORS policy}

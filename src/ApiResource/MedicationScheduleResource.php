@@ -47,7 +47,7 @@ class MedicationScheduleResource
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\NotBlank]
-    #[Assert\Choice(callback: TimeOfDayEnum::class . '::stringCases')]
+    #[Assert\Choice(callback: TimeOfDayEnum::class.'::stringCases')]
     public string $timeOfDay;
 
     #[Groups([self::INPUT, self::OUTPUT])]

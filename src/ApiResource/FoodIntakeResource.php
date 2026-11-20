@@ -84,7 +84,7 @@ class FoodIntakeResource
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\NotBlank]
-    #[Assert\Choice(callback: FoodIntakeTypeEnum::class . '::stringCases')]
+    #[Assert\Choice(callback: FoodIntakeTypeEnum::class.'::stringCases')]
     public string $type;
 
     #[Groups([self::OUTPUT, self::INPUT])]

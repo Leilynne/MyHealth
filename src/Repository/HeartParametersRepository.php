@@ -32,7 +32,7 @@ class HeartParametersRepository extends ServiceEntityRepository
             ->setParameter('userId', $userId)
             ->orderBy('hp.date', 'DESC');
 
-        if ($since !== null) {
+        if (null !== $since) {
             $queryBuilder->andWhere('hp.date >= :since')
                 ->setParameter('since', $since);
         }

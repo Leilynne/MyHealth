@@ -22,6 +22,7 @@
 **/Dockerfile
 **/Thumbs.db
 .github/
+.forgejo/
 docs/
 public/bundles/
 tests/
@@ -32,3 +33,6 @@ vendor/
 .env.local
 .env.local.php
 .env.test
+.env
+.env.*
+!.env.dist

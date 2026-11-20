@@ -13,6 +13,9 @@ updates:
       timezone: Asia/Yekaterinburg
     # Raise the constraint in composer.json together with the lock file
     versioning-strategy: increase
+    # Include normal updates to transitive lock-file dependencies as well.
+    allow:
+      - dependency-type: all
     open-pull-requests-limit: 15
     cooldown:
       default-days: 3
@@ -40,7 +43,7 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
 
-  # Base images in Dockerfile (FrankenPHP / PHP)
+  # Literal base-image tag and digest in Dockerfile (FrankenPHP / PHP).
   - package-ecosystem: docker
     directory: /
     schedule:
@@ -56,9 +59,11 @@ updates:
       docker-images:
         patterns: ["*"]
 
-  # Images referenced in compose.yaml / compose.*.yaml
+  # Root application/test Compose files and repository-managed runner images.
   - package-ecosystem: docker-compose
-    directory: /
+    directories:
+      - /
+      - /infra/deploy
     schedule:
       interval: weekly
       day: monday

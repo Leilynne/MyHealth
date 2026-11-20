@@ -1,0 +1,93 @@
+# Forgejo CI and production deployment
+
+The reference is Epicly Unstable on `serv`. MyHealth uses its own repository-scoped
+runners and restricted SSH key while sharing the existing rootless CI Docker daemon.
+Production remains in `/home/hellsingoff/MyHealth`, Compose project `myhealth`;
+the existing PostgreSQL 16 container, data volume and Caddy network are preserved.
+
+## Checks before merge
+
+`MyHealth CI` runs for pull requests and for `main` pushes. A plain feature-branch
+push does not start a run. The main-push run validates the exact merge commit that
+the deploy button will use. The CI workflow also has a manual retry button.
+
+The heavy job runs in this order:
+
+1. Deployment admission and FIFO queue tests.
+2. Acquire the shared CI queue slot and copy tracked sources into isolated DinD storage.
+3. Build and start the disposable PHP/PostgreSQL stack, applying migrations to an empty DB.
+4. `composer check`, including Rector, PHP-CS-Fixer, PHP/YAML lint and container validation.
+5. Locked dependency audit, migration state and Doctrine schema validation.
+6. HTTP registration/login, persistence, validation and worker user-isolation smoke checks.
+7. Build the production image from public defaults.
+8. Always remove this run's containers, volumes, network, workspace and image tags.
+
+`CI · Required checks` runs on the separate light `homelab-gate` runner with
+`if: always()`. Failure, cancellation or a skipped heavy job fails this final gate.
+Protect `main` with the actual observed context
+`MyHealth CI / CI · Required checks (pull_request)`; disable direct and force pushes
+and require an up-to-date branch. The context must be confirmed from the first PR run.
+
+## Shared queue and cancellation
+
+Heavy CI and host deployment jobs use the same FIFO ticket algorithm and
+`epicly-forgejo-ci-lock` as Epicly Unstable and Everything. The oldest live ticket
+runs next. Cancelled owners lose their place; stale CI owners are cleaned by their
+exact run/job/attempt and Compose labels. Unknown lock metadata blocks execution.
+There is no global Docker pruning. The queue algorithm is identical in the CI
+adapter and deployment helper, enforced by a test.
+
+Host deployment also takes `~/.local/state/serv-heavy.lock`. That lock coordinates
+across repositories, whereas a workflow concurrency group is repository-local.
+Only the isolated rootless Docker socket is exposed to PR CI. The deployment
+runner has no Docker socket and can only call the forced SSH command.
+
+## One-time configuration on serv
+
+From a reviewed checkout on `serv`, run:
+
+```sh
+bash infra/deploy/install-serv.sh
+```
+
+The installer creates three repository-scoped runners under `~/forgejo-runner/myhealth-*`
+and `compose.myhealth.yaml`, captures the effective existing application/DB settings
+in the private untracked `~/MyHealth/.env.production`, and installs the restricted key.
+It does not restart or deploy the application or database. Never commit that dotenv
+file or the runner directories. The read-only Forgejo token stays in
+`~/myhealth-deploy/read-token`, outside all runner mounts.
+The installer uses the active `hellsingoff` automation account by default;
+`MYHEALTH_FORGEJO_AUTOMATION_USER` selects another account whose API access works.
+Its `read:repository` scope covers repositories accessible to that account, while
+the installed command and status verifier target only `Leilynne/MyHealth`.
+The installer validates API access before retaining or replacing a token.
+
+The installed trust anchor is `~/myhealth-deploy/serv-command.sh`. It accepts only
+`deploy <full lowercase SHA>`, requires that SHA to belong to Forgejo `main`, and
+loads orchestration from the current `main`. It requires the latest
+`MyHealth CI / CI · Required checks (push)` status for that exact SHA to be successful,
+then checks it again after waiting in the queue. Missing, pending and failed results
+all refuse deployment. A manual CI retry does not replace the main-push status.
+
+## Deploy button
+
+After the workflows reach `main`, open Forgejo **Actions → Deploy to production →
+Run workflow**. Leave SHA empty for the selected branch head, or enter a complete
+checked SHA from `main`. Selecting an unmerged branch is refused on the server.
+
+The server builds from a Git archive without server secrets before stopping anything,
+creates a mode-0600 PostgreSQL dump under `~/backups/myhealth/predeploy` and preserves
+the running image as `myhealth-php:previous`. It then stops PHP, applies transactional
+migrations, starts the immutable SHA-tagged production image, and performs read-only
+migration/schema/OpenAPI/unauthorized-request checks. The fixture-producing runtime
+smoke script is used only in isolated CI, never against production.
+
+Successful releases are recorded in `~/myhealth-deploy/deployed-sha` and `history.log`.
+Five predeploy dumps are retained. Build/preparation failures leave the previous
+release running. After a schema attempt, the deployment never restores the DB or
+old application automatically; retry the same SHA or a forward fix. Successful
+deployments also retain their SHA as a schema checkpoint, so an older release is
+refused before any Docker command runs. A rollback to
+an older schema requires a separately verified manual restore and clearing the
+`schema-attempt` marker and updating `deployed-sha` to the restored release.
+No rollout is part of installing this configuration.

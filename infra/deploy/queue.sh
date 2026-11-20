@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# --- Fair queue for epicly-forgejo-ci-lock (shared by epicly CI, everything CI and the
+# host jobs of both projects; keep the copies in these repositories identical).
+# Every waiter registers a ticket: a self-expiring container labelled with the time it
+# started waiting and with its owner. Only the oldest live ticket may take a free lock,
+# so whoever waited longest goes next instead of whoever polls at the right moment.
+# A ticket is live while its container runs and its owner container runs; anything else
+# is dropped. Callers define q_docker (Docker CLI for the CI daemon) and q_reap_stale
+# (removes a lock whose owner has stopped, with that owner's leftovers).
+q_running() { [ "$(q_docker inspect --format '{{.State.Running}}' "$1" 2>/dev/null)" = true ]; }
+
+q_head() {
+  local stamp name owner
+  while read -r stamp name owner; do
+    [ -n "$name" ] || continue
+    if [ -n "$owner" ] && q_running "$owner"; then
+      echo "$name"
+      return
+    fi
+    q_docker rm -f "$name" >/dev/null 2>&1 || true
+  done < <(q_docker ps --filter label=epicly.ci.ticket \
+    --format '{{.Label "epicly.ci.ticket"}} {{.Names}} {{.Label "epicly.ci.orchestrator"}}' | sort -n -k1,1 -k2,2)
+}
+
+# q_acquire OWNER RUN JOB ATTEMPT WAIT_SECONDS POLL_SECONDS: 0 = lock taken, 1 = gave up.
+q_acquire() {
+  local owner=$1 run=$2 job=$3 attempt=$4 wait=$5 poll=$6
+  local ticket="epicly-ci-ticket-$owner" deadline=$((SECONDS + wait)) announced=false holder holder_run busy
+  q_docker rm -f "$ticket" >/dev/null 2>&1 || true
+  q_docker run --detach --rm --name "$ticket" --label "epicly.ci.ticket=$(date +%s%N)" \
+    --label "epicly.ci.orchestrator=$owner" busybox:1.37 sleep "$((wait + 600))" >/dev/null
+  while :; do
+    busy=false
+    if q_docker inspect epicly-forgejo-ci-lock >/dev/null 2>&1; then
+      holder=$(q_docker inspect --format '{{index .Config.Labels "epicly.ci.orchestrator"}}' epicly-forgejo-ci-lock 2>/dev/null || true)
+      holder_run=$(q_docker inspect --format '{{index .Config.Labels "epicly.ci.run"}}' epicly-forgejo-ci-lock 2>/dev/null || true)
+      if [ -n "$holder" ] && q_running "$holder"; then
+        busy=true
+      else
+        q_reap_stale
+      fi
+    fi
+    if [ "$busy" = false ] && [ "$(q_head)" = "$ticket" ] &&
+      q_docker create --name epicly-forgejo-ci-lock \
+        --label "epicly.ci.run=$run" --label "epicly.ci.job=$job" \
+        --label "epicly.ci.attempt=$attempt" --label "epicly.ci.orchestrator=$owner" \
+        busybox:1.37 true >/dev/null 2>&1; then
+      q_docker rm -f "$ticket" >/dev/null 2>&1 || true
+      return 0
+    fi
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      q_docker rm -f "$ticket" >/dev/null 2>&1 || true
+      return 1
+    fi
+    if [ "$announced" = false ] && [ "$busy" = true ]; then
+      echo "CI run ${holder_run:-?} owns the CI daemon; waiting in the queue"
+      announced=true
+    fi
+    sleep "$poll"
+  done
+}
+# --- end of the fair queue

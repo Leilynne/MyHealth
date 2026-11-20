@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Entity;
+
 use App\Repository\FoodRepository;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -87,7 +88,6 @@ class Food
     public function setBrand(Brand $brand): void
     {
         $this->brand = $brand;
-
     }
 
     public function setCategory(Category $category): void

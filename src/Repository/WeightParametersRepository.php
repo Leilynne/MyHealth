@@ -32,7 +32,7 @@ class WeightParametersRepository extends ServiceEntityRepository
             ->setParameter('userId', $userId)
             ->orderBy('wp.date', 'DESC');
 
-        if ($since !== null) {
+        if (null !== $since) {
             $queryBuilder->andWhere('wp.date >= :since')
                 ->setParameter('since', $since);
         }

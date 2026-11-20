@@ -44,7 +44,7 @@ class HeartParametersResource
     private const string OUTPUT = 'Output';
 
     #[Groups([self::OUTPUT, self::INPUT])]
-    #[Assert\Choice(callback: ArmEnum::class . '::stringCases')]
+    #[Assert\Choice(callback: ArmEnum::class.'::stringCases')]
     #[Assert\NotBlank]
     public string $arm;
 

@@ -1,0 +1,57 @@
+name: MyHealth CI
+
+on:
+  pull_request:
+  # Validate the exact merge commit as well, so the deploy button can require it.
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: myhealth-quality-${{ forgejo.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: PHP · Quality, migrations & runtime
+    runs-on: homelab-bootstrap
+    # Includes waiting for the FIFO queue shared with Epicly Unstable and Everything.
+    timeout-minutes: 90
+    steps:
+      - uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Deployment admission and shared queue tests
+        run: python3 -m unittest discover -s infra/tests -v
+      - name: Queue and prepare isolated CI workspace
+        run: bash .forgejo/ci/run.sh prepare
+      - name: Build and start the disposable application
+        run: bash .forgejo/ci/run.sh exec 'docker compose build --pull php && docker compose up -d --no-build --wait'
+      - name: PHP migration, style, syntax and container checks
+        run: bash .forgejo/ci/run.sh exec 'docker compose exec -T php composer check'
+      - name: Dependency audit
+        run: bash .forgejo/ci/run.sh exec 'docker compose exec -T php composer audit --locked'
+      - name: Migration state and Doctrine schema
+        run: bash .forgejo/ci/run.sh exec 'docker compose exec -T php php bin/console doctrine:migrations:up-to-date && docker compose exec -T php php bin/console doctrine:schema:validate'
+      - name: HTTP, persistence and worker isolation
+        run: bash .forgejo/ci/run.sh exec 'docker compose exec -T php php tests/runtime-smoke.php'
+      - name: Production image from public defaults
+        run: bash .forgejo/ci/run.sh exec 'docker build --target frankenphp_prod --tag "myhealth-ci-prod:$COMPOSE_PROJECT_NAME" .'
+      - name: Show isolated service diagnostics
+        if: failure()
+        run: bash .forgejo/ci/run.sh exec 'docker compose ps --all; docker compose logs --tail 80'
+      - name: Clean this workspace and release its queue slot
+        if: always()
+        run: bash .forgejo/ci/run.sh cleanup
+
+  ci-required:
+    name: CI · Required checks
+    if: always()
+    needs: [quality]
+    runs-on: homelab-gate
+    timeout-minutes: 5
+    steps:
+      - name: Require successful quality checks
+        env:
+          QUALITY_RESULT: ${{ needs.quality.result }}
+        run: test "$QUALITY_RESULT" = success

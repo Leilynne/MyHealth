@@ -1,0 +1,32 @@
+name: Deploy to production
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full checked commit SHA on main; empty uses the selected branch head
+        type: string
+        default: ""
+
+concurrency:
+  group: serv-heavy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy · production
+    runs-on: homelab-deploy
+    timeout-minutes: 100
+    steps:
+      - name: Queue, verify exact commit checks and roll out on serv
+        shell: sh
+        env:
+          TARGET_SHA: ${{ inputs.sha || forgejo.sha }}
+        run: |
+          exec ssh -i /deploy/id_ed25519 \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile=/deploy/known_hosts \
+            -o ServerAliveInterval=30 \
+            hellsingoff@172.20.0.1 "deploy $TARGET_SHA"
