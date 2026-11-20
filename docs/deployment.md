@@ -56,6 +56,11 @@ in the private untracked `~/MyHealth/.env.production`, and installs the restrict
 It does not restart or deploy the application or database. Never commit that dotenv
 file or the runner directories. The read-only Forgejo token stays in
 `~/myhealth-deploy/read-token`, outside all runner mounts.
+The installer uses the active `hellsingoff` automation account by default;
+`MYHEALTH_FORGEJO_AUTOMATION_USER` selects another account whose API access works.
+Its `read:repository` scope covers repositories accessible to that account, while
+the installed command and status verifier target only `Leilynne/MyHealth`.
+The installer validates API access before retaining or replacing a token.
 
 The installed trust anchor is `~/myhealth-deploy/serv-command.sh`. It accepts only
 `deploy <full lowercase SHA>`, requires that SHA to belong to Forgejo `main`, and

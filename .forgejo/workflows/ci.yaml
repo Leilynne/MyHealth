@@ -26,7 +26,7 @@ jobs:
       - name: Queue and prepare isolated CI workspace
         run: bash .forgejo/ci/run.sh prepare
       - name: Build and start the disposable application
-        run: bash .forgejo/ci/run.sh exec 'docker compose up -d --build --wait'
+        run: bash .forgejo/ci/run.sh exec 'docker compose build --pull php && docker compose up -d --no-build --wait'
       - name: PHP migration, style, syntax and container checks
         run: bash .forgejo/ci/run.sh exec 'docker compose exec -T php composer check'
       - name: Dependency audit
