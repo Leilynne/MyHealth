@@ -173,6 +173,11 @@ if args[:2] == ["exec", "myhealth-database-1"]:
     print("fixture database dump")
 if args[0] == "inspect":
     print("previous-image")
+if args[0] == "compose":
+    prod = os.path.join(os.environ["MYHEALTH_SERV_HOME"], "MyHealth")
+    expected = [os.path.join(prod, name) for name in ["compose.yaml", "compose.deploy.yaml"]]
+    if os.environ.get("COMPOSE_FILE", "").split(os.pathsep) != expected:
+        sys.exit("Compose files must resolve from outside the production directory")
 if "doctrine:migrations:migrate" in args and mode == "migration":
     sys.exit(1)
 ''')
@@ -184,7 +189,7 @@ if "doctrine:migrations:migrate" in args and mode == "migration":
     def release(self, mode, sha=None):
         self.env["FAILURE_MODE"] = mode
         return subprocess.run(["bash", str(ROOT / "infra/deploy/serv-deploy.sh"), sha or self.target],
-                              env=self.env, text=True, capture_output=True)
+                              cwd=self.home, env=self.env, text=True, capture_output=True)
 
     def commands(self):
         return [json.loads(line) for line in self.log.read_text().splitlines()]

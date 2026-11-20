@@ -11,7 +11,9 @@ backups=$serv_home/backups/myhealth/predeploy
 env_file=$prod/.env.production
 export MYHEALTH_PHP_IMAGE="myhealth-php:$sha"
 export COMPOSE_PROJECT_NAME=myhealth
-export COMPOSE_FILE=compose.yaml:compose.deploy.yaml
+# SSH starts in the home directory; Compose resolves COMPOSE_FILE before applying
+# --project-directory, so every file must be anchored to the production checkout.
+export COMPOSE_FILE="$prod/compose.yaml:$prod/compose.deploy.yaml"
 
 compose() { docker compose --project-directory "$prod" --env-file "$env_file" "$@"; }
 test -f "$env_file" || { echo 'Install the production environment first' >&2; exit 1; }
