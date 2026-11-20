@@ -1,4 +1,40 @@
-# Symfony Docker
+# MyHealth
+
+## Runtime and upgrade checks
+
+The application targets PHP 8.5, FrankenPHP 1.13.6 and Symfony 8.1.
+The Docker build arguments `PHP_VERSION` and `FRANKENPHP_VERSION` select the runtime;
+use `--pull` when rebuilding to receive PHP patch updates.
+PHP 8.6 is not enabled until an official FrankenPHP image and the migration tooling support it.
+
+Run the checks in a disposable environment, independent of the development and production databases:
+
+```sh
+docker compose -p myhealth-runtime-check -f compose.test.yaml up -d --build --wait
+docker compose -p myhealth-runtime-check -f compose.test.yaml exec php composer check
+docker compose -p myhealth-runtime-check -f compose.test.yaml exec php composer audit
+docker compose -p myhealth-runtime-check -f compose.test.yaml exec php php bin/console doctrine:schema:validate
+docker compose -p myhealth-runtime-check -f compose.test.yaml exec php php tests/runtime-smoke.php
+docker compose -p myhealth-runtime-check -f compose.test.yaml down -v
+```
+
+The smoke check creates test users and weight records. The test database lives in memory
+and is discarded when its container is removed. `TEST_SUBNET` overrides the test network's
+default `10.253.123.0/24` subnet if it conflicts with an existing network.
+The test environment uses its own vendor/cache volumes and does not load local dotenv files.
+
+For subsequent upgrades, change one runtime or dependency version at a time, then run
+`composer rector`, review its diff, run `composer cs:fix` and repeat the checks above.
+Rector applies PHP migration rules and Symfony rules selected from the installed dependencies;
+PHP-CS-Fixer applies Symfony style and PHP 8.5 migration rules.
+Historical database migrations retain their SQL; PHP runtime upgrades do not require new SQL migrations.
+
+## Deployment
+
+See [Forgejo CI and production deployment](docs/deployment.md) for required merge checks,
+the shared job queue, server setup and the manual deployment button.
+
+## Symfony Docker template
 
 A [Docker](https://www.docker.com/)-based installer and runtime for the [Symfony](https://symfony.com) web framework,
 with [FrankenPHP](https://frankenphp.dev) and [Caddy](https://caddyserver.com/) inside!

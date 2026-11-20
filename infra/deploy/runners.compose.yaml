@@ -1,0 +1,41 @@
+# Installed as ~/forgejo-runner/compose.myhealth.yaml alongside the existing stack.
+services:
+  myhealth-ci:
+    image: data.forgejo.org/forgejo/runner:13.1.0@sha256:c4af85fd9f0dd03788676a534781a87c71aa2c6a37737143e017eb94d4312952
+    container_name: forgejo-runner-myhealth
+    user: "1000:1000"
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    working_dir: /data
+    environment:
+      DOCKER_HOST: tcp://docker-daemon:2375
+    volumes: [./myhealth-ci:/data]
+    command: [forgejo-runner, daemon, --config, /data/config.yaml]
+    networks: [ci]
+  myhealth-gate:
+    image: data.forgejo.org/forgejo/runner:13.1.0@sha256:c4af85fd9f0dd03788676a534781a87c71aa2c6a37737143e017eb94d4312952
+    container_name: forgejo-runner-gate-myhealth
+    user: "1000:1000"
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.25
+    working_dir: /data
+    environment:
+      DOCKER_HOST: tcp://docker-daemon:2375
+    volumes: [./myhealth-gate:/data]
+    command: [forgejo-runner, daemon, --config, /data/config.yaml]
+    networks: [ci]
+  myhealth-deploy:
+    image: forgejo-deploy-runner:local
+    container_name: forgejo-deploy-runner-myhealth
+    user: "1000:1000"
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.5
+    working_dir: /deploy
+    environment:
+      HOME: /deploy
+    volumes: [./myhealth-deploy:/deploy]
+    command: [forgejo-runner, daemon, --config, /deploy/config.yaml]
+    networks: [ci]
