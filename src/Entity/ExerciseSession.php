@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Entity;
+
 use App\Repository\ExerciseSessionRepository;
 use Doctrine\ORM\Mapping as ORM;
 

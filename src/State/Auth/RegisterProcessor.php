@@ -19,13 +19,14 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 readonly class RegisterProcessor implements ProcessorInterface
 {
     public function __construct(
-        private UserRepository              $userRepository,
+        private UserRepository $userRepository,
         private UserPasswordHasherInterface $passwordHasher,
     ) {
     }
 
     /**
      * @param RegisterResource $data
+     *
      * @throws RandomException
      * @throws \DateMalformedStringException
      */

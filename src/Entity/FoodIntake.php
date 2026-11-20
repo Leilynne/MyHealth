@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Entity;
+
 use App\Enum\FoodIntakeTypeEnum;
 use App\Repository\FoodIntakeRepository;
 use Doctrine\DBAL\Types\Types;

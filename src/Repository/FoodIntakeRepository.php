@@ -47,7 +47,7 @@ class FoodIntakeRepository extends ServiceEntityRepository
             ->setParameter('userId', $userId)
             ->orderBy('fi.type', 'DESC');
 
-        if ($since !== null) {
+        if (null !== $since) {
             $queryBuilder->andWhere('fi.date >= :since')
                 ->setParameter('since', $since);
         }

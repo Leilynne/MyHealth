@@ -18,13 +18,14 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 readonly class LoginProcessor implements ProcessorInterface
 {
     public function __construct(
-        private UserRepository              $userRepository,
+        private UserRepository $userRepository,
         private UserPasswordHasherInterface $passwordHasher,
     ) {
     }
 
     /**
      * @param LoginResource $data
+     *
      * @throws RandomException
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): LoginResource

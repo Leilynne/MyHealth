@@ -1,0 +1,57 @@
+# Standalone disposable environment; do not combine with compose.yaml.
+services:
+  php:
+    build:
+      context: .
+      target: frankenphp_dev
+    entrypoint: ["docker-php-entrypoint"]
+    command:
+      - sh
+      - -ec
+      - |
+        composer install --no-interaction --no-progress
+        php bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing
+        exec frankenphp run --config /etc/frankenphp/Caddyfile
+    environment:
+      APP_ENV: test
+      APP_DEBUG: "0"
+      APP_SECRET: runtime-check-only
+      APP_RUNTIME_OPTIONS: '{"disable_dotenv":true}'
+      CORS_ALLOW_ORIGIN: '^https?://localhost(:[0-9]+)?$$'
+      DEFAULT_URI: http://localhost
+      DATABASE_URL: postgresql://app:runtime-check-only@database:5432/app?serverVersion=16&charset=utf8
+      GOMAXPROCS: "2"
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: /app
+    volumes:
+      - ./:/app
+      - test_vendor:/app/vendor
+      - test_var:/app/var
+    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: app_test
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: runtime-check-only
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "app", "-d", "app_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  test_vendor:
+  test_var:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${TEST_SUBNET:-10.253.123.0/24}
