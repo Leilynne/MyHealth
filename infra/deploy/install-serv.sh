@@ -99,6 +99,7 @@ if ! validate_read_token "$deploy_dir/read-token" >/dev/null 2>&1; then
 fi
 
 cd "$runner_dir"
+updated_runners=()
 for role in ci gate deploy; do
   label=homelab-bootstrap
   execution=docker://epicly-ci-job:local
@@ -110,7 +111,8 @@ for role in ci gate deploy; do
   directory=$runner_dir/myhealth-$role
   file=/data/.runner
   if [ "$role" = deploy ]; then file=/deploy/.runner; fi
-  cat >"$directory/config.yaml" <<CONFIG
+  temporary_config=$(mktemp "$directory/config.XXXXXX")
+  cat >"$temporary_config" <<CONFIG
 log:
   level: info
 runner:
@@ -119,15 +121,24 @@ runner:
   timeout: 2h
   shutdown_timeout: 30m
   fetch_interval: 5s
+  envs:
+    DOCKER_HOST: tcp://172.20.0.2:2375
   labels:
     - $label:$execution
 cache:
   enabled: false
 container:
   force_pull: false
+  docker_host: "-"
   options: --memory=$memory --cpus=$cpus
 CONFIG
-  chmod 600 "$directory/config.yaml"
+  chmod 600 "$temporary_config"
+  if cmp -s "$temporary_config" "$directory/config.yaml"; then
+    rm "$temporary_config"
+  else
+    if [ -f "$directory/config.yaml" ]; then updated_runners+=("myhealth-$role"); fi
+    mv "$temporary_config" "$directory/config.yaml"
+  fi
   if [ ! -f "$directory/.runner" ]; then
     token=$(docker exec -u git forgejo forgejo forgejo-cli actions generate-runner-token --scope Leilynne/MyHealth | tail -1)
     docker compose -f compose.yaml -f compose.myhealth.yaml run --rm --no-deps -T "myhealth-$role" \
@@ -139,4 +150,7 @@ CONFIG
 done
 docker compose -f compose.yaml -f compose.myhealth.yaml config --quiet
 docker compose -f compose.yaml -f compose.myhealth.yaml up -d --no-deps myhealth-ci myhealth-gate myhealth-deploy
+if [ "${#updated_runners[@]}" -gt 0 ]; then
+  docker compose -f compose.yaml -f compose.myhealth.yaml restart "${updated_runners[@]}"
+fi
 echo 'MyHealth runners, restricted deploy key and preserved environment installed; production was not restarted.'

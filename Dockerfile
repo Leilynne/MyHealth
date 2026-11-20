@@ -1,9 +1,7 @@
 #syntax=docker/dockerfile:1
 
 # Versions
-ARG FRANKENPHP_VERSION=1.13.6
-ARG PHP_VERSION=8.5
-FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-php${PHP_VERSION} AS frankenphp_upstream
+FROM dunglas/frankenphp:1.13.6-php8.5@sha256:17ff6554ba6de527d17aa5ec37e2a3bc3b182d7dbea9362f9a02eb5b4a1c4b95 AS frankenphp_upstream
 
 # The different stages of this Dockerfile are meant to be built into separate images
 # https://docs.docker.com/develop/develop-images/multistage-build/#stop-at-a-specific-build-stage

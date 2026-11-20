@@ -3,8 +3,8 @@
 ## Runtime and upgrade checks
 
 The application targets PHP 8.5, FrankenPHP 1.13.6 and Symfony 8.1.
-The Docker build arguments `PHP_VERSION` and `FRANKENPHP_VERSION` select the runtime;
-use `--pull` when rebuilding to receive PHP patch updates.
+The Dockerfile pins the base image tag and digest so CI and deployment use the reviewed runtime.
+Dependabot can propose tag and digest updates; validate them with the checks below.
 PHP 8.6 is not enabled until an official FrankenPHP image and the migration tooling support it.
 
 Run the checks in a disposable environment, independent of the development and production databases:
@@ -33,6 +33,9 @@ Historical database migrations retain their SQL; PHP runtime upgrades do not req
 
 See [Forgejo CI and production deployment](docs/deployment.md) for required merge checks,
 the shared job queue, server setup and the manual deployment button.
+
+See [Dependabot recommendations from GitHub](docs/dependabot.md) for activation,
+coverage limits and importing updates into Forgejo.
 
 ## Symfony Docker template
 
