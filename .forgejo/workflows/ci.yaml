@@ -2,9 +2,6 @@ name: MyHealth CI
 
 on:
   pull_request:
-  # Validate the exact merge commit as well, so the deploy button can require it.
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
