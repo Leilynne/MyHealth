@@ -34,7 +34,7 @@ jobs:
       - name: Migration state and Doctrine schema
         run: bash .forgejo/ci/run.sh exec 'docker compose exec -T php php bin/console doctrine:migrations:up-to-date && docker compose exec -T php php bin/console doctrine:schema:validate'
       - name: Healthcheck detects database failure and recovery
-        run: bash .forgejo/ci/run.sh exec 'bash tests/healthcheck-smoke.sh'
+        run: bash .forgejo/ci/run.sh exec 'sh tests/healthcheck-smoke.sh'
       - name: HTTP, persistence and worker isolation
         run: bash .forgejo/ci/run.sh exec 'docker compose exec -T php php tests/runtime-smoke.php'
       - name: Production image from public defaults
