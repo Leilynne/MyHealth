@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\HeartParameters;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\ORM\QueryBuilder;
 
 /**
  * @extends ServiceEntityRepository<HeartParameters>
@@ -22,10 +23,7 @@ class HeartParametersRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
-    /**
-     * @return array<int, HeartParameters>
-     */
-    public function findByUserAndSince(int $userId, ?\DateTimeImmutable $since = null): array
+    public function createFilteredQueryBuilder(int $userId, ?\DateTimeImmutable $since = null): QueryBuilder
     {
         $queryBuilder = $this->createQueryBuilder('hp')
             ->where('hp.user = :userId')
@@ -37,7 +35,6 @@ class HeartParametersRepository extends ServiceEntityRepository
                 ->setParameter('since', $since);
         }
 
-        return $queryBuilder->getQuery()
-            ->getResult();
+        return $queryBuilder->addOrderBy('hp.id', 'DESC');
     }
 }

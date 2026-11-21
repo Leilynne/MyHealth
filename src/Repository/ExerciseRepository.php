@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\Exercise;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -39,10 +40,7 @@ class ExerciseRepository extends ServiceEntityRepository
         return $queryBuilder->getQuery()->getOneOrNullResult() ?? throw new NotFoundHttpException();
     }
 
-    /**
-     * @return array<int, Exercise>
-     */
-    public function findByFilters(int $userId, ?string $partialName = null): array
+    public function createFilteredQueryBuilder(int $userId, ?string $partialName = null): QueryBuilder
     {
         $queryBuilder = $this->createQueryBuilder('e');
 
@@ -63,7 +61,6 @@ class ExerciseRepository extends ServiceEntityRepository
 
         $queryBuilder->orderBy('e.name', 'ASC');
 
-        return $queryBuilder->getQuery()
-            ->getResult();
+        return $queryBuilder->addOrderBy('e.id', 'DESC');
     }
 }

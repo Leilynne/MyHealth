@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\WeightParameters;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\ORM\QueryBuilder;
 
 /**
  * @extends ServiceEntityRepository<WeightParameters>
@@ -22,10 +23,7 @@ class WeightParametersRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
-    /**
-     * @return array<int, WeightParameters>
-     */
-    public function findByUserAndSince(int $userId, ?\DateTimeImmutable $since = null): array
+    public function createFilteredQueryBuilder(int $userId, ?\DateTimeImmutable $since = null): QueryBuilder
     {
         $queryBuilder = $this->createQueryBuilder('wp')
             ->where('wp.user = :userId')
@@ -37,7 +35,6 @@ class WeightParametersRepository extends ServiceEntityRepository
                 ->setParameter('since', $since);
         }
 
-        return $queryBuilder->getQuery()
-            ->getResult();
+        return $queryBuilder->addOrderBy('wp.id', 'DESC');
     }
 }

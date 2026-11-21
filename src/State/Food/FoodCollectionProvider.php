@@ -6,6 +6,8 @@ namespace App\State\Food;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
+use ApiPlatform\State\Pagination\PaginatorInterface;
+use App\State\CollectionPaginator;
 use App\ApiResource\Filter\NameFilter;
 use App\ApiResource\FoodResource;
 use App\Mapper\FoodMapper;
@@ -14,7 +16,7 @@ use App\Security\SecurityHelperTrait;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
- * @implements ProviderInterface<FoodResource[]>
+ * @implements ProviderInterface<FoodResource>
  */
 readonly class FoodCollectionProvider implements ProviderInterface
 {
@@ -24,6 +26,7 @@ readonly class FoodCollectionProvider implements ProviderInterface
         private Security $security,
         private FoodRepository $foodRepository,
         private FoodMapper $foodMapper,
+        private CollectionPaginator $collectionPaginator,
     ) {
     }
 
@@ -32,23 +35,17 @@ readonly class FoodCollectionProvider implements ProviderInterface
         return $this->security;
     }
 
-    /**'
-     * @return FoodResource[]
-     */
-    public function provide(Operation $operation, array $uriVariables = [], array $context = []): array
+    public function provide(Operation $operation, array $uriVariables = [], array $context = []): PaginatorInterface
     {
         $user = $this->getUserStrict();
 
         $nameFilter = $context['filters'][NameFilter::NAME] ?? null;
 
-        $foods = $this->foodRepository->findByFilters($user->getId(), $nameFilter);
-
-        $output = [];
-
-        foreach ($foods as $food) {
-            $output[] = $this->foodMapper->mapEntityToResource($food);
-        }
-
-        return $output;
+        return $this->collectionPaginator->paginate(
+            $this->foodRepository->createFilteredQueryBuilder($user->getId(), $nameFilter),
+            $operation,
+            $context,
+            $this->foodMapper->mapEntityToResource(...),
+        );
     }
 }

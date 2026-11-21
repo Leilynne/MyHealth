@@ -18,7 +18,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     operations: [
         new GetCollection(
             uriTemplate: '',
-            paginationEnabled: false,
+            paginationEnabled: true,
             normalizationContext: ['groups' => [self::OUTPUT]],
             filters: [
                 PeriodFilter::class,
@@ -45,7 +45,7 @@ class WeightParametersResource
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Positive]
     #[Assert\NotNull]
-    public int $weight;
+    public float $weight;
 
     #[Groups([self::OUTPUT])]
     public string $datetime;

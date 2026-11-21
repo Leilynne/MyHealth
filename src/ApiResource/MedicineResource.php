@@ -17,7 +17,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
     operations: [
         new GetCollection(
             uriTemplate: '/medicine',
-            paginationEnabled: false,
+            paginationEnabled: true,
             normalizationContext: ['groups' => [self::OUTPUT]],
             filters: [
                 NameFilter::class,

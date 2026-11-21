@@ -3,6 +3,10 @@ api_platform:
     version: 1.0.0
     defaults:
         stateless: true
+        pagination_items_per_page: 30
+        pagination_client_items_per_page: true
+        pagination_maximum_items_per_page: 100
+        pagination_client_enabled: false
         cache_headers:
             vary: ['Content-Type', 'Authorization', 'Origin']
     swagger:

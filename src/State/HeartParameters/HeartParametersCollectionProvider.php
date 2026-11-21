@@ -6,6 +6,8 @@ namespace App\State\HeartParameters;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
+use ApiPlatform\State\Pagination\PaginatorInterface;
+use App\State\CollectionPaginator;
 use App\ApiResource\Filter\PeriodFilter;
 use App\ApiResource\HeartParametersResource;
 use App\Enum\PeriodEnum;
@@ -15,7 +17,7 @@ use App\Security\SecurityHelperTrait;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
- * @implements ProviderInterface<HeartParametersResource[]>
+ * @implements ProviderInterface<HeartParametersResource>
  */
 readonly class HeartParametersCollectionProvider implements ProviderInterface
 {
@@ -25,6 +27,7 @@ readonly class HeartParametersCollectionProvider implements ProviderInterface
         private Security $security,
         private HeartParametersRepository $heartParametersRepository,
         private HeartParametersMapper $heartParametersMapper,
+        private CollectionPaginator $collectionPaginator,
     ) {
     }
 
@@ -33,10 +36,7 @@ readonly class HeartParametersCollectionProvider implements ProviderInterface
         return $this->security;
     }
 
-    /**'
-     * @return HeartParametersResource[]
-     */
-    public function provide(Operation $operation, array $uriVariables = [], array $context = []): array
+    public function provide(Operation $operation, array $uriVariables = [], array $context = []): PaginatorInterface
     {
         $user = $this->getUserStrict();
 
@@ -48,14 +48,11 @@ readonly class HeartParametersCollectionProvider implements ProviderInterface
             PeriodEnum::Month => new \DateTimeImmutable('-1 month'),
         };
 
-        $heartParameters = $this->heartParametersRepository->findByUserAndSince($user->getId(), $since);
-
-        $output = [];
-
-        foreach ($heartParameters as $heartParameter) {
-            $output[] = $this->heartParametersMapper->mapEntityToResource($heartParameter);
-        }
-
-        return $output;
+        return $this->collectionPaginator->paginate(
+            $this->heartParametersRepository->createFilteredQueryBuilder($user->getId(), $since),
+            $operation,
+            $context,
+            $this->heartParametersMapper->mapEntityToResource(...),
+        );
     }
 }

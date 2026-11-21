@@ -107,11 +107,11 @@ class FoodIntakeResource
     public int $totalCalories;
 
     #[Groups([self::TOTAL_NUTRIENTS])]
-    public int $totalFats;
+    public float $totalFats;
 
     #[Groups([self::TOTAL_NUTRIENTS])]
-    public int $totalCarbohydrates;
+    public float $totalCarbohydrates;
 
     #[Groups([self::TOTAL_NUTRIENTS])]
-    public int $totalProteins;
+    public float $totalProteins;
 }

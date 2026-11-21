@@ -21,13 +21,13 @@ class Food
     private string $description;
 
     #[ORM\Column]
-    private int $proteins;
+    private float $proteins;
 
     #[ORM\Column]
-    private int $carbohydrates;
+    private float $carbohydrates;
 
     #[ORM\Column]
-    private int $fats;
+    private float $fats;
 
     #[ORM\Column]
     private int $calories;
@@ -60,17 +60,17 @@ class Food
         $this->description = $description;
     }
 
-    public function setProteins(int $proteins): void
+    public function setProteins(float $proteins): void
     {
         $this->proteins = $proteins;
     }
 
-    public function setCarbohydrates(int $carbohydrates): void
+    public function setCarbohydrates(float $carbohydrates): void
     {
         $this->carbohydrates = $carbohydrates;
     }
 
-    public function setFats(int $fats): void
+    public function setFats(float $fats): void
     {
         $this->fats = $fats;
     }
@@ -115,17 +115,17 @@ class Food
         return $this->description;
     }
 
-    public function getProteins(): int
+    public function getProteins(): float
     {
         return $this->proteins;
     }
 
-    public function getCarbohydrates(): int
+    public function getCarbohydrates(): float
     {
         return $this->carbohydrates;
     }
 
-    public function getFats(): int
+    public function getFats(): float
     {
         return $this->fats;
     }

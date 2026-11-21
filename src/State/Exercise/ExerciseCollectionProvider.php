@@ -6,6 +6,8 @@ namespace App\State\Exercise;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
+use ApiPlatform\State\Pagination\PaginatorInterface;
+use App\State\CollectionPaginator;
 use App\ApiResource\ExerciseResource;
 use App\ApiResource\Filter\NameFilter;
 use App\Mapper\ExerciseMapper;
@@ -14,7 +16,7 @@ use App\Security\SecurityHelperTrait;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
- * @implements ProviderInterface<ExerciseResource[]>
+ * @implements ProviderInterface<ExerciseResource>
  */
 readonly class ExerciseCollectionProvider implements ProviderInterface
 {
@@ -24,6 +26,7 @@ readonly class ExerciseCollectionProvider implements ProviderInterface
         private Security $security,
         private ExerciseRepository $exerciseRepository,
         private ExerciseMapper $exerciseMapper,
+        private CollectionPaginator $collectionPaginator,
     ) {
     }
 
@@ -32,23 +35,17 @@ readonly class ExerciseCollectionProvider implements ProviderInterface
         return $this->security;
     }
 
-    /**'
-     * @return ExerciseResource[]
-     */
-    public function provide(Operation $operation, array $uriVariables = [], array $context = []): array
+    public function provide(Operation $operation, array $uriVariables = [], array $context = []): PaginatorInterface
     {
         $user = $this->getUserStrict();
 
         $nameFilter = $context['filters'][NameFilter::NAME] ?? null;
 
-        $exercises = $this->exerciseRepository->findByFilters($user->getId(), $nameFilter);
-
-        $output = [];
-
-        foreach ($exercises as $exercise) {
-            $output[] = $this->exerciseMapper->mapEntityToResource($exercise);
-        }
-
-        return $output;
+        return $this->collectionPaginator->paginate(
+            $this->exerciseRepository->createFilteredQueryBuilder($user->getId(), $nameFilter),
+            $operation,
+            $context,
+            $this->exerciseMapper->mapEntityToResource(...),
+        );
     }
 }

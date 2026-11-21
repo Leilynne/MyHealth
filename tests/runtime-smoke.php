@@ -102,8 +102,8 @@ request('GET', '/api/user/current', 401);
 request('GET', '/api/user/current', 401, token: 'invalid-token');
 request('POST', '/api/login', 401, ['email' => $email, 'password' => 'incorrect']);
 
-$weight = request('POST', '/api/weight-parameters', 201, ['weight' => 80], $token);
-expect(80 === $weight['weight'], 'Weight must round-trip through Doctrine and serialization');
+$weight = request('POST', '/api/weight-parameters', 201, ['weight' => 72.5], $token);
+expect(72.5 === $weight['weight'], 'Fractional weight must round-trip through Doctrine and serialization');
 request('POST', '/api/weight-parameters', 422, ['weight' => -1], $token);
 $weights = request('GET', '/api/weight-parameters', 200, token: $token);
 expect(1 === count($weights['member']), 'Only the valid weight must be persisted');
@@ -122,6 +122,8 @@ for ($i = 0; $i < 8; ++$i) {
     $user = request('GET', '/api/user/current', 200, token: $token);
     expect($user['email'] === $email, 'Worker must restore the first user');
 }
+
+require __DIR__.'/collection-checks.php';
 
 // Expired access tokens can be renewed without credentials, preserving the device session.
 $sessionId = $connection->fetchOne('SELECT id FROM access_token WHERE token_hash = ?', [hash('sha256', $token)]);

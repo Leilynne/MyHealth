@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\Medicine;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -23,10 +24,7 @@ class MedicineRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
-    /**
-     * @return array<int, Medicine>
-     */
-    public function findByFilters(?string $partialName = null): array
+    public function createFilteredQueryBuilder(?string $partialName = null): QueryBuilder
     {
         $qb = $this->createQueryBuilder('m');
 
@@ -36,7 +34,7 @@ class MedicineRepository extends ServiceEntityRepository
                 ->setParameter('partialName', "%$partialName%");
         }
 
-        return $qb->orderBy('m.name', 'ASC')->getQuery()->getResult();
+        return $qb->orderBy('m.name', 'ASC')->addOrderBy('m.id', 'ASC');
     }
 
     public function findById(int $id): Medicine

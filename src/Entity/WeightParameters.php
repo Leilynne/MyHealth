@@ -14,7 +14,7 @@ class WeightParameters
     private int $id;
 
     #[ORM\Column]
-    private int $realWeight;
+    private float $realWeight;
 
     #[ORM\Column]
     private \DateTimeImmutable $date;
@@ -28,7 +28,7 @@ class WeightParameters
         return $this->id;
     }
 
-    public function setWeight(int $weight): void
+    public function setWeight(float $weight): void
     {
         $this->realWeight = $weight;
     }
@@ -43,7 +43,7 @@ class WeightParameters
         $this->user = $user;
     }
 
-    public function getWeight(): int
+    public function getWeight(): float
     {
         return $this->realWeight;
     }
