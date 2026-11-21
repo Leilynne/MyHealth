@@ -39,6 +39,9 @@ function expect(bool $condition, string $message): void
     }
 }
 
+$health = request('GET', '/api/health', 200);
+expect('ok' === $health['status'], 'Health check must pass through Symfony and query the database');
+
 $email = 'upgrade-'.bin2hex(random_bytes(8)).'@example.com';
 $password = 'Runtime-smoke-123';
 $profile = [

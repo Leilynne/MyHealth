@@ -5,7 +5,13 @@ source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 runner_dir=$HOME/forgejo-runner
 deploy_dir=$HOME/myhealth-deploy
 prod=$HOME/MyHealth
-automation_user=${MYHEALTH_FORGEJO_AUTOMATION_USER:-hellsingoff}
+automation_user=${MYHEALTH_FORGEJO_AUTOMATION_USER:-$(id -un)}
+forgejo_url=${MYHEALTH_FORGEJO_URL:-}
+if [ -z "$forgejo_url" ] && [ -f "$runner_dir/myhealth-ci/.runner" ]; then
+  forgejo_url=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["address"])' "$runner_dir/myhealth-ci/.runner")
+fi
+: "${forgejo_url:?Set MYHEALTH_FORGEJO_URL to the Forgejo instance URL}"
+forgejo_url=${forgejo_url%/}
 mkdir -p "$deploy_dir" "$runner_dir/myhealth-deploy" "$runner_dir/myhealth-ci" "$runner_dir/myhealth-gate"
 chmod 700 "$deploy_dir" "$runner_dir/myhealth-deploy" "$runner_dir/myhealth-ci" "$runner_dir/myhealth-gate"
 
@@ -54,6 +60,12 @@ key=$runner_dir/myhealth-deploy/id_ed25519
 if [ ! -f "$key" ]; then ssh-keygen -q -t ed25519 -N '' -C myhealth-deploy -f "$key"; fi
 chmod 600 "$key"
 awk '{print "172.20.0.1 " $1 " " $2}' /etc/ssh/ssh_host_ed25519_key.pub >"$runner_dir/myhealth-deploy/known_hosts"
+cat >"$runner_dir/myhealth-deploy/ssh_config" <<CONFIG
+Host myhealth-production
+  HostName 172.20.0.1
+  User $(id -un)
+CONFIG
+chmod 600 "$runner_dir/myhealth-deploy/ssh_config"
 if ! grep -q ' myhealth-deploy$' "$HOME/.ssh/authorized_keys"; then
   printf 'command="%s",restrict %s\n' "$deploy_dir/serv-command.sh" "$(cat "$key.pub")" >>"$HOME/.ssh/authorized_keys"
 fi
@@ -62,7 +74,7 @@ fi
 # CLI tokens cover the automation user's accessible repositories; the forced command
 # and status verifier below fix all deployment operations to Leilynne/MyHealth.
 validate_read_token() {
-  MYHEALTH_TOKEN_FILE="$1" python3 - <<'PY'
+  MYHEALTH_TOKEN_FILE="$1" MYHEALTH_FORGEJO_URL="$forgejo_url" python3 - <<'PY'
 import json
 import os
 from pathlib import Path
@@ -75,7 +87,8 @@ try:
         raise ValueError("Empty token")
     repo = Path.home() / "forgejo/data/git/repositories/leilynne/myhealth.git"
     sha = subprocess.check_output(["git", "--git-dir=" + str(repo), "rev-parse", "refs/heads/main"], text=True).strip()
-    request = Request("https://forgejo.hellsingoff.org/api/v1/repos/Leilynne/MyHealth/commits/" + sha + "/statuses?limit=1")
+    base = os.environ["MYHEALTH_FORGEJO_URL"].rstrip("/")
+    request = Request(base + "/api/v1/repos/Leilynne/MyHealth/commits/" + sha + "/statuses?limit=1")
     request.add_header("Authorization", "token " + token)
     with urlopen(request, timeout=30) as response:
         if not isinstance(json.load(response), list):
@@ -97,6 +110,8 @@ if ! validate_read_token "$deploy_dir/read-token" >/dev/null 2>&1; then
     exit 1
   fi
 fi
+printf '%s\n' "$forgejo_url" >"$deploy_dir/forgejo-url"
+chmod 600 "$deploy_dir/forgejo-url"
 
 cd "$runner_dir"
 updated_runners=()
@@ -143,7 +158,7 @@ CONFIG
     token=$(docker exec -u git forgejo forgejo forgejo-cli actions generate-runner-token --scope Leilynne/MyHealth | tail -1)
     docker compose -f compose.yaml -f compose.myhealth.yaml run --rm --no-deps -T "myhealth-$role" \
       forgejo-runner register --no-interactive --config "${file%/*}/config.yaml" \
-      --instance https://forgejo.hellsingoff.org/ --token "$token" \
+      --instance "$forgejo_url/" --token "$token" \
       --name "serv-myhealth-$role" --labels "$label:$execution" </dev/null
     chmod 600 "$directory/.runner"
   fi

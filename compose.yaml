@@ -4,9 +4,14 @@ services:
     image: ${IMAGES_PREFIX:-}app-php
     restart: unless-stopped
     container_name: myhealth
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       SERVER_NAME: ":80"
-      DEFAULT_URI: https://myhealth.hellsingoff.org
+      DEFAULT_URI: ${DEFAULT_URI:-http://localhost}
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=${POSTGRES_CHARSET:-utf8}
       SYMFONY_VERSION: ${SYMFONY_VERSION:-}
       STABILITY: ${STABILITY:-stable}
@@ -20,6 +25,11 @@ services:
   database:
     image: postgres:${POSTGRES_VERSION:-16}-alpine
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-app}
       # You should definitely change the password in production

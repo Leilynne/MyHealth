@@ -20,7 +20,8 @@ def require_ci(sha):
         raise ValueError("Expected a full lowercase commit SHA")
     deploy_dir = Path(os.environ.get("MYHEALTH_DEPLOY_DIR", Path.home() / "myhealth-deploy"))
     token = (deploy_dir / "read-token").read_text().strip()
-    base = "https://forgejo.hellsingoff.org/api/v1/repos/Leilynne/MyHealth"
+    server = os.environ.get("MYHEALTH_FORGEJO_URL") or (deploy_dir / "forgejo-url").read_text().strip()
+    base = server.rstrip("/") + "/api/v1/repos/Leilynne/MyHealth"
     page = 1
     while True:
         request = Request(f"{base}/commits/{sha}/statuses?limit=50&page={page}")
