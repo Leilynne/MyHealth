@@ -65,8 +65,29 @@ function refresh(string $token, int $expectedStatus = 200): array
     return $response;
 }
 
+// Check hypothetical new routes too: they must be protected without a provider guard.
+$accessMap = $kernel->getContainer()->get('test.service_container')->get('security.access_map');
+foreach (['/api/future-endpoint', '/api/login/extra', '/api/register-extra', '/api/token/refresh/extra', '/api/health-extra'] as $path) {
+    foreach (['GET', 'POST', 'PATCH', 'DELETE'] as $method) {
+        [$attributes] = $accessMap->getPatterns(Symfony\Component\HttpFoundation\Request::create($path, $method));
+        expect(['IS_AUTHENTICATED_FULLY'] === $attributes, $method.' '.$path.' must require authentication by default');
+    }
+}
+foreach ([['GET', '/api/login'], ['GET', '/api/register'], ['GET', '/api/token/refresh'], ['POST', '/api/health']] as [$method, $path]) {
+    [$attributes] = $accessMap->getPatterns(Symfony\Component\HttpFoundation\Request::create($path, $method));
+    expect(['IS_AUTHENTICATED_FULLY'] === $attributes, 'Public exceptions must be restricted to their HTTP methods');
+}
+
 $health = request('GET', '/api/health', 200);
 expect('ok' === $health['status'], 'Health check must pass through Symfony and query the database');
+
+// API entrypoint/docs have no manual provider guard: the firewall must protect them.
+foreach (['/api', '/api/index.jsonld', '/api/docs', '/api/docs.jsonopenapi', '/api/brand', '/api/category', '/api/weight-parameters'] as $path) {
+    request('GET', $path, 401);
+}
+request('POST', '/api/weight-parameters', 401, ['weight' => 80]);
+request('PATCH', '/api/user/edit', 401, ['name' => 'Unauthorized']);
+request('DELETE', '/api/sessions', 401);
 
 $email = 'upgrade-'.bin2hex(random_bytes(8)).'@example.com';
 $password = 'Runtime-smoke-123';
@@ -88,6 +109,7 @@ expect(str_contains($responseHeaders['cache-control'] ?? '', 'no-store'), 'Token
 
 $login = request('POST', '/api/login', 201, ['email' => $email, 'password' => $password]);
 $token = $login['token'];
+request('GET', '/api', 200, token: $token);
 $entityManager = $kernel->getContainer()->get('doctrine')->getManager();
 // Keep the user loaded before the HTTP password change to simulate an overlapping login.
 $staleUser = $entityManager->getRepository(App\Entity\User::class)->findOneBy(['email' => $email]);

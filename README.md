@@ -31,6 +31,11 @@ Historical database migrations retain their SQL; PHP runtime upgrades do not req
 
 ## Authentication and sessions
 
+API routes require authentication by default, including the API entrypoint and
+documentation. Only `POST /api/login`, `POST /api/register`, `POST /api/token/refresh`
+and `GET`/`HEAD /api/health` are public, as listed in `config/packages/security.yaml`.
+Add any new public endpoint explicitly before the default authenticated rule.
+
 Login and registration return `token`, `expiresAt`, `refreshToken`, `refreshExpiresAt`.
 Dates use RFC 3339. The `token` field remains the access token for compatibility.
 Send it as `Authorization: Bearer ...` to ordinary API endpoints. Each login creates
