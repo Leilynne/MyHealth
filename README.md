@@ -29,6 +29,90 @@ Rector applies PHP migration rules and Symfony rules selected from the installed
 PHP-CS-Fixer applies Symfony style and PHP 8.5 migration rules.
 Historical database migrations retain their SQL; PHP runtime upgrades do not require new SQL migrations.
 
+## Authentication and sessions
+
+Login and registration return `token`, `expiresAt`, `refreshToken`, `refreshExpiresAt`.
+Dates use RFC 3339. The `token` field remains the access token for compatibility.
+Send it as `Authorization: Bearer ...` to ordinary API endpoints. Each login creates
+an independent device session. Both tokens contain 32 random bytes; the database
+stores only their SHA-256 hashes.
+
+Access tokens last 15 minutes (`ACCESS_TOKEN_TTL=900`). Refresh tokens expire after
+90 days without renewal (`REFRESH_TOKEN_TTL=7776000`). These settings are PHP process
+environment variables, measured in seconds. Every successful refresh starts a new
+90-day inactivity window, allowing active mobile users to stay signed in without a
+monthly password prompt. There is no additional absolute session lifetime.
+
+Renew tokens without a password or an Authorization header:
+
+```http
+POST /api/token/refresh
+Content-Type: application/ld+json
+Accept: application/ld+json
+
+{"refreshToken":"<current refresh token>"}
+```
+
+A 200 response contains the same four token fields as login. Renewal replaces both
+tokens and retains the device session ID and creation date. The previous access token
+stops working immediately. A refresh token cannot authenticate ordinary API requests,
+and an access token cannot renew a session. Token responses use `Cache-Control: no-store`.
+
+Refresh tokens are single-use. Used hashes remain associated with the session so
+replaying any earlier refresh token revokes the whole session, including its latest
+access and refresh tokens. Other device sessions remain active. Rotation runs in a
+database transaction with row locks, serialized with password changes. Revocation on
+replay is committed before the API returns 401.
+
+The mobile client must:
+
+- Store the refresh token in platform secure storage (Keychain on iOS or storage protected by Android Keystore); never store the password for automatic login.
+- Use one shared refresh operation for parallel requests. Exclude login, registration and refresh from automatic 401 retries.
+- Atomically replace the saved pair after renewal, then retry waiting API requests once with the new access token.
+- Return to login if refresh returns 401. Malformed refresh input returns 422; throttling returns 429 with `Retry-After`.
+- Avoid blindly retrying a used refresh token. If a successful rotation response is lost and the new token cannot be recovered, a new login is required under this strict replay policy.
+
+Authenticated session endpoints (plain JSON):
+
+- `GET /api/sessions`: list your active device sessions with `id`, `createdAt`, `expiresAt` (access deadline), `refreshExpiresAt` (inactivity deadline). Sessions remain listed while refresh is possible, even if the access token expired.
+- `DELETE /api/sessions/{id}`: revoke one of your sessions; returns 204 (404 for a session you do not own).
+- `DELETE /api/sessions`: revoke all your sessions, including the current one; returns 204.
+
+Changing the password through `PATCH /api/user/edit` revokes all sessions in the same
+database transaction, blocking both access and refresh. The client must discard its
+pair and log in again after success. Profile edits without a password retain sessions.
+`ApiTokenHandler` checks access expiration and session validity on every request.
+
+Migration `Version20261121080000` removes legacy plaintext tokens and requires existing
+clients to log in again. Migration `Version20261121090000` adds refresh expiration and
+rotation history. Sessions created before the refresh migration retain their existing
+access deadline but cannot gain refresh credentials without a new login. Rolling back
+the refresh migration drops refresh credentials; rolling back the earlier migration
+restores an empty legacy token column, never the old plaintext credentials.
+
+The custom login processor consumes limits before checking credentials: 5 attempts per
+IP + case-folded email and 50 per IP in 15 minutes. Registration permits 5 attempts per
+IP per hour; refresh permits 60 per IP per minute. Successful attempts and rejected
+credentials count too. Limits use Symfony Rate Limiter sliding windows and return 429
+with `Retry-After`. They are set in `config/packages/rate_limiter.yaml`; client IPs use
+Symfony's trusted proxy configuration. The default limiter cache and `flock` locks share
+state between workers on one application instance. Clearing the limiter cache or
+replacing the container resets these counters; multiple application instances require
+a shared cache and lock backend.
+
+The runtime smoke test checks simultaneous sessions, hashed storage, expiration,
+rotation, replay (including parallel refresh requests), session ownership/revocation,
+password changes and all three rate limits. It consumes the test environment's rate
+budgets. Before repeating it in the disposable Docker environment, run:
+
+```sh
+docker compose -p myhealth-runtime-check -f compose.test.yaml exec php php bin/console cache:pool:clear cache.rate_limiter
+```
+
+Implementation references: [Symfony access token handlers](https://symfony.com/doc/current/security/access_token.html),
+[Symfony Rate Limiter](https://symfony.com/doc/current/rate_limiter.html), and
+[RFC 9700 refresh token protection](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14).
+
 ## Deployment
 
 See [Forgejo CI and production deployment](docs/deployment.md) for required merge checks,
