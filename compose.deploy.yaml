@@ -10,3 +10,11 @@ services:
       DATABASE_URL: ${DATABASE_URL:?Set the production database URL}
       DEFAULT_URI: ${DEFAULT_URI:-https://myhealth.hellsingoff.org}
       CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:?Set the production CORS policy}
+  database:
+    # Debug access is local-only unless the host explicitly selects its LAN IP.
+    # PostgreSQL pg_hba.conf must also restrict client source addresses.
+    ports:
+      - target: 5432
+        published: "${MYHEALTH_DB_PORT:-32770}"
+        host_ip: "${MYHEALTH_DB_BIND_IP:-127.0.0.1}"
+        protocol: tcp
