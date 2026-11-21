@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\State\Exercise;
 
 use ApiPlatform\Metadata\Operation;
-use ApiPlatform\State\ProviderInterface;
 use ApiPlatform\State\Pagination\PaginatorInterface;
-use App\State\CollectionPaginator;
+use ApiPlatform\State\ProviderInterface;
 use App\ApiResource\ExerciseResource;
 use App\ApiResource\Filter\NameFilter;
 use App\Mapper\ExerciseMapper;
 use App\Repository\ExerciseRepository;
 use App\Security\SecurityHelperTrait;
+use App\State\CollectionPaginator;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**

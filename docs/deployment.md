@@ -20,7 +20,7 @@ The heavy job runs in this order:
 5. Locked dependency audit, migration state and Doctrine schema validation.
 6. Healthcheck failure and recovery with the disposable database stopped and restarted,
    then explicit schema initialization (stopping this database clears its tmpfs).
-   HTTP registration/login, persistence, validation and worker user-isolation smoke checks.
+   PHPUnit API tests for registration/login, persistence, validation and worker user isolation.
 7. Build the production image from public defaults.
 8. Always remove this run's containers, volumes, network, workspace and image tags.
 
@@ -95,8 +95,7 @@ The server builds from a Git archive without server secrets before stopping anyt
 creates a mode-0600 PostgreSQL dump under `~/backups/myhealth/predeploy` and preserves
 the running image as `myhealth-php:previous`. It then stops PHP, applies transactional
 migrations, starts the immutable SHA-tagged production image, and performs read-only
-migration/schema/OpenAPI/unauthorized-request checks. The fixture-producing runtime
-smoke script is used only in isolated CI, never against production.
+migration/schema/OpenAPI/unauthorized-request checks. The PHPUnit API suite, which creates test data, runs only against the disposable test environment, never against production.
 
 The container healthcheck calls `GET /api/health` through the HTTP application.
 The Symfony handler runs read-only `SELECT 1` using the application DB connection;

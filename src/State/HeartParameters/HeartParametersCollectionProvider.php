@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\State\HeartParameters;
 
 use ApiPlatform\Metadata\Operation;
-use ApiPlatform\State\ProviderInterface;
 use ApiPlatform\State\Pagination\PaginatorInterface;
-use App\State\CollectionPaginator;
+use ApiPlatform\State\ProviderInterface;
 use App\ApiResource\Filter\PeriodFilter;
 use App\ApiResource\HeartParametersResource;
 use App\Enum\PeriodEnum;
 use App\Mapper\HeartParametersMapper;
 use App\Repository\HeartParametersRepository;
 use App\Security\SecurityHelperTrait;
+use App\State\CollectionPaginator;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**

@@ -14,11 +14,14 @@ docker compose -p myhealth-runtime-check -f compose.test.yaml up -d --build --wa
 docker compose -p myhealth-runtime-check -f compose.test.yaml exec php composer check
 docker compose -p myhealth-runtime-check -f compose.test.yaml exec php composer audit
 docker compose -p myhealth-runtime-check -f compose.test.yaml exec php php bin/console doctrine:schema:validate
-docker compose -p myhealth-runtime-check -f compose.test.yaml exec php php tests/runtime-smoke.php
+docker compose -p myhealth-runtime-check -f compose.test.yaml exec php composer test
 docker compose -p myhealth-runtime-check -f compose.test.yaml down -v
 ```
 
-The smoke check creates test users and weight records. The test database lives in memory
+The PHPUnit API suite resets application tables and rate limiter counters before every test.
+It requires `APP_ENV=test` and `TEST_DATABASE_RESET=1`, supplied only by `compose.test.yaml`.
+Run a single scenario with `composer test -- --filter testConcurrentRefreshConsumesTokenOnce`.
+The tests use real HTTP requests to FrankenPHP, including concurrent requests. The test database lives in memory
 and is discarded when its container is removed. `TEST_SUBNET` overrides the test network's
 default `10.253.123.0/24` subnet if it conflicts with an existing network.
 The test environment uses its own vendor/cache volumes and does not load local dotenv files.
@@ -105,14 +108,12 @@ state between workers on one application instance. Clearing the limiter cache or
 replacing the container resets these counters; multiple application instances require
 a shared cache and lock backend.
 
-The runtime smoke test checks simultaneous sessions, hashed storage, expiration,
+The PHPUnit suite covers simultaneous sessions, hashed storage, expiration,
 rotation, replay (including parallel refresh requests), session ownership/revocation,
-password changes and all three rate limits. It consumes the test environment's rate
-budgets. Before repeating it in the disposable Docker environment, run:
-
-```sh
-docker compose -p myhealth-runtime-check -f compose.test.yaml exec php php bin/console cache:pool:clear cache.rate_limiter
-```
+password changes, rate limits, collection pagination and user isolation.
+Tests prepare their own data and can run individually or in random order.
+`composer check` runs static quality checks; `composer test` runs the API suite
+against the disposable stack described above.
 
 Implementation references: [Symfony access token handlers](https://symfony.com/doc/current/security/access_token.html),
 [Symfony Rate Limiter](https://symfony.com/doc/current/rate_limiter.html), and

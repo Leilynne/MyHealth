@@ -24,3 +24,8 @@
 /.env.production
 __pycache__/
 *.pyc
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###

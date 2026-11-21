@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\State\MedicationSchedule;
 
 use ApiPlatform\Metadata\Operation;
-use ApiPlatform\State\ProviderInterface;
 use ApiPlatform\State\Pagination\PaginatorInterface;
-use App\State\CollectionPaginator;
+use ApiPlatform\State\ProviderInterface;
 use App\ApiResource\MedicationScheduleResource;
 use App\Mapper\MedicationScheduleMapper;
 use App\Repository\MedicationScheduleRepository;
 use App\Security\SecurityHelperTrait;
+use App\State\CollectionPaginator;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**

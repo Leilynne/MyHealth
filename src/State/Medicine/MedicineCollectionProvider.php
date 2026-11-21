@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\State\Medicine;
 
 use ApiPlatform\Metadata\Operation;
-use ApiPlatform\State\ProviderInterface;
 use ApiPlatform\State\Pagination\PaginatorInterface;
-use App\State\CollectionPaginator;
+use ApiPlatform\State\ProviderInterface;
 use App\ApiResource\Filter\NameFilter;
 use App\ApiResource\MedicineResource;
 use App\Mapper\MedicineMapper;
 use App\Repository\MedicineRepository;
+use App\State\CollectionPaginator;
 
 /**
  * @implements ProviderInterface<MedicineResource>
