@@ -57,4 +57,13 @@ class RegisterResource
 
     #[Groups([self::OUTPUT])]
     public string $token;
+
+    #[Groups([self::OUTPUT])]
+    public string $expiresAt;
+
+    #[Groups([self::OUTPUT])]
+    public string $refreshToken;
+
+    #[Groups([self::OUTPUT])]
+    public string $refreshExpiresAt;
 }

@@ -64,9 +64,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToMany(targetEntity: Food::class, mappedBy: 'user')]
     private Collection $foodItems;
 
-    #[ORM\Column(length: 255, unique: true, nullable: true)]
-    private ?string $apiToken = null;
-
     public function getId(): int
     {
         return $this->id;
@@ -127,18 +124,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPassword(string $password): static
     {
         $this->password = $password;
-
-        return $this;
-    }
-
-    public function getApiToken(): ?string
-    {
-        return $this->apiToken;
-    }
-
-    public function setApiToken(?string $apiToken): static
-    {
-        $this->apiToken = $apiToken;
 
         return $this;
     }

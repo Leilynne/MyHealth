@@ -24,6 +24,12 @@ The heavy job runs in this order:
 7. Build the production image from public defaults.
 8. Always remove this run's containers, volumes, network, workspace and image tags.
 
+The locked dependency audit makes up to three attempts for transient transport
+failures (connection/DNS/timeouts, HTTP 429 and 5xx), waiting 10 then 20 seconds.
+Audit findings and other errors fail immediately; exhausting the retries also
+fails CI. Deployment requires this successful CI gate for the exact commit, so
+it benefits from these retries without bypassing the audit.
+
 `CI · Required checks` runs on the separate light `homelab-gate` runner with
 `if: always()`. Failure, cancellation or a skipped heavy job fails this final gate.
 Protect `main` with the actual observed context
