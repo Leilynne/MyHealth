@@ -7,9 +7,9 @@ the existing PostgreSQL 16 container, data volume and Caddy network are preserve
 
 ## Checks before merge
 
-`MyHealth CI` runs for pull requests and for `main` pushes. A plain feature-branch
-push does not start a run. The main-push run validates the exact merge commit that
-the deploy button will use. The CI workflow also has a manual retry button.
+`MyHealth CI` runs for pull requests. Pushes to `main` do not repeat the checks
+after merge; a feature-branch push without a PR does not start a run either.
+The CI workflow also has a manual retry button.
 
 The heavy job runs in this order:
 
@@ -27,8 +27,7 @@ The heavy job runs in this order:
 The locked dependency audit makes up to three attempts for transient transport
 failures (connection/DNS/timeouts, HTTP 429 and 5xx), waiting 10 then 20 seconds.
 Audit findings and other errors fail immediately; exhausting the retries also
-fails CI. Deployment requires this successful CI gate for the exact commit, so
-it benefits from these retries without bypassing the audit.
+fails CI. The required PR check blocks merging when the audit fails.
 
 `CI · Required checks` runs on the separate light `homelab-gate` runner with
 `if: always()`. Failure, cancellation or a skipped heavy job fails this final gate.
@@ -62,32 +61,35 @@ The installer creates three repository-scoped runners under `~/forgejo-runner/my
 and `compose.myhealth.yaml`, captures the effective existing application/DB settings
 in the private untracked `~/MyHealth/.env.production`, and installs the restricted key.
 It does not restart or deploy the application or database. Never commit that dotenv
-file or the runner directories. The read-only Forgejo token stays in
-`~/myhealth-deploy/read-token`, outside all runner mounts.
-The installer uses the current host account name for the automation account by default;
-`MYHEALTH_FORGEJO_AUTOMATION_USER` selects another account whose API access works.
-Its `read:repository` scope covers repositories accessible to that account, while
-the installed command and status verifier target only `Leilynne/MyHealth`.
-The installer validates API access before retaining or replacing a token.
-On an existing installation, it can read the instance URL from the registered CI
-runner; otherwise set `MYHEALTH_FORGEJO_URL` to the real instance URL. The installer
-saves it in the private `~/myhealth-deploy/forgejo-url` file. The deployment runner
+file or the runner directories. No Forgejo API token is required for deployment.
+On an existing installation, the installer can read the instance URL from the
+registered CI runner; otherwise set `MYHEALTH_FORGEJO_URL` to the real instance URL.
+The deployment runner
 reads its SSH username from the private `~/forgejo-runner/myhealth-deploy/ssh_config`.
 Run the installer before using the updated deployment workflow. Production also
 requires `DEFAULT_URI` in `.env.production`; local development defaults to localhost.
 
 The installed trust anchor is `~/myhealth-deploy/serv-command.sh`. It accepts only
 `deploy <full lowercase SHA>`, requires that SHA to belong to Forgejo `main`, and
-loads orchestration from the current `main`. It requires the latest
-`MyHealth CI / CI · Required checks (push)` status for that exact SHA to be successful,
-then checks it again after waiting in the queue. Missing, pending and failed results
-all refuse deployment. A manual CI retry does not replace the main-push status.
+loads orchestration from the current `main`. Deployment does not query CI statuses;
+merge protection is responsible for requiring successful checks before code reaches `main`.
+
+For an existing installation, update the installed command from the reviewed checkout
+on `serv` before using this deployment flow:
+
+```sh
+install -m 700 infra/deploy/serv-command.sh ~/myhealth-deploy/serv-command.sh
+```
+
+This only updates the SSH command; it does not deploy or restart production.
+The old `~/myhealth-deploy/read-token` and `forgejo-url` files are no longer used.
+The old `myhealth-deploy-read-*` API token can be revoked in Forgejo account settings.
 
 ## Deploy button
 
 After the workflows reach `main`, open Forgejo **Actions → Deploy to production →
 Run workflow**. Leave SHA empty for the selected branch head, or enter a complete
-checked SHA from `main`. Selecting an unmerged branch is refused on the server.
+SHA from `main`. Selecting an unmerged branch is refused on the server.
 
 The server builds from a Git archive without server secrets before stopping anything,
 creates a mode-0600 PostgreSQL dump under `~/backups/myhealth/predeploy` and preserves

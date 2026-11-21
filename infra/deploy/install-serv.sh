@@ -5,7 +5,6 @@ source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 runner_dir=$HOME/forgejo-runner
 deploy_dir=$HOME/myhealth-deploy
 prod=$HOME/MyHealth
-automation_user=${MYHEALTH_FORGEJO_AUTOMATION_USER:-$(id -un)}
 forgejo_url=${MYHEALTH_FORGEJO_URL:-}
 if [ -z "$forgejo_url" ] && [ -f "$runner_dir/myhealth-ci/.runner" ]; then
   forgejo_url=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["address"])' "$runner_dir/myhealth-ci/.runner")
@@ -69,49 +68,6 @@ chmod 600 "$runner_dir/myhealth-deploy/ssh_config"
 if ! grep -q ' myhealth-deploy$' "$HOME/.ssh/authorized_keys"; then
   printf 'command="%s",restrict %s\n' "$deploy_dir/serv-command.sh" "$(cat "$key.pub")" >>"$HOME/.ssh/authorized_keys"
 fi
-
-# The host alone can read commit statuses. This read-only token is not mounted into runners.
-# CLI tokens cover the automation user's accessible repositories; the forced command
-# and status verifier below fix all deployment operations to Leilynne/MyHealth.
-validate_read_token() {
-  MYHEALTH_TOKEN_FILE="$1" MYHEALTH_FORGEJO_URL="$forgejo_url" python3 - <<'PY'
-import json
-import os
-from pathlib import Path
-import subprocess
-from urllib.request import Request, urlopen
-
-try:
-    token = Path(os.environ["MYHEALTH_TOKEN_FILE"]).read_text().strip()
-    if not token:
-        raise ValueError("Empty token")
-    repo = Path.home() / "forgejo/data/git/repositories/leilynne/myhealth.git"
-    sha = subprocess.check_output(["git", "--git-dir=" + str(repo), "rev-parse", "refs/heads/main"], text=True).strip()
-    base = os.environ["MYHEALTH_FORGEJO_URL"].rstrip("/")
-    request = Request(base + "/api/v1/repos/Leilynne/MyHealth/commits/" + sha + "/statuses?limit=1")
-    request.add_header("Authorization", "token " + token)
-    with urlopen(request, timeout=30) as response:
-        if not isinstance(json.load(response), list):
-            raise ValueError("Unexpected status response")
-except Exception:
-    raise SystemExit("Deployment token cannot read MyHealth commit statuses") from None
-PY
-}
-if ! validate_read_token "$deploy_dir/read-token" >/dev/null 2>&1; then
-  umask 077
-  temporary_token=$(mktemp "$deploy_dir/read-token.XXXXXX")
-  if docker exec -u git forgejo forgejo admin user generate-access-token --username "$automation_user" \
-    --token-name "myhealth-deploy-read-$(date -u +%Y%m%dT%H%M%SZ)" --scopes read:repository --raw >"$temporary_token" &&
-    validate_read_token "$temporary_token"; then
-    mv "$temporary_token" "$deploy_dir/read-token"
-  else
-    rm -f "$temporary_token"
-    echo 'Could not install the deployment read-only token' >&2
-    exit 1
-  fi
-fi
-printf '%s\n' "$forgejo_url" >"$deploy_dir/forgejo-url"
-chmod 600 "$deploy_dir/forgejo-url"
 
 cd "$runner_dir"
 updated_runners=()

@@ -32,10 +32,9 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-for path in queue.sh assert-ci.py serv-deploy.sh; do
+for path in queue.sh serv-deploy.sh; do
   git --git-dir="$repo" show "$main_revision:infra/deploy/$path" >"$tooling/$path"
 done
-python3 "$tooling/assert-ci.py" "$sha"
 
 # Same host flock and FIFO queue as Epicly Unstable: a host build must not overlap CI.
 mkdir -p "$serv_home/.local/state"
@@ -74,6 +73,4 @@ ci_docker run --detach --rm --name "$ci_holder" busybox:1.37 sleep 13200 >/dev/n
 q_acquire "$ci_holder" 0 serv-host "" 2400 20 || {
   echo 'Timed out waiting in the shared CI queue' >&2; exit 1;
 }
-# A new CI retry while we were queued supersedes the earlier result.
-python3 "$tooling/assert-ci.py" "$sha"
 bash "$tooling/serv-deploy.sh" "$sha"

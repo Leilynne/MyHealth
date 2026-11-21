@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: Full checked commit SHA on main; empty uses the selected branch head
+        description: Full commit SHA on main; empty uses the selected branch head
         type: string
         default: ""
 
@@ -18,7 +18,7 @@ jobs:
     runs-on: homelab-deploy
     timeout-minutes: 100
     steps:
-      - name: Queue, verify exact commit checks and roll out on serv
+      - name: Queue and roll out on serv
         shell: sh
         env:
           TARGET_SHA: ${{ inputs.sha || forgejo.sha }}
