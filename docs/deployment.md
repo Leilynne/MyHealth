@@ -103,37 +103,32 @@ The bootstrap role `app` cannot lose SUPERUSER (PostgreSQL requires it for the
 bootstrap user); it has NOLOGIN and no password. `myhealth_admin` is reserved for
 local maintenance and backups. It is rejected over TCP by `pg_hba.conf`.
 
-On `serv`, `.env.production` selects `MYHEALTH_DB_BIND_IP=192.168.31.100` and
-`MYHEALTH_DB_PORT=32770`. The production overlay defaults to loopback for other
-hosts. Persisted `pg_hba.conf` additionally permits `myhealth_app` into database
-`app` only from `192.168.31.0/24` and the application network `172.23.0.0/16`, using
-SCRAM authentication. Other IPv4 and all IPv6 TCP sources are rejected. Review
+On `serv`, `.env.production` selects `MYHEALTH_DB_PORT=32770`. The production
+overlay publishes this port only on `127.0.0.1`; database clients connect through
+SSH rather than directly over the LAN. Persisted `pg_hba.conf` additionally permits
+`myhealth_app` into database `app` only from loopback and the application network
+`172.23.0.0/16`, using SCRAM authentication. Docker may present host-local tunnel
+connections as the bridge gateway address. Other IPv4 and all IPv6 TCP sources
+are rejected. Review
 this policy if the application network changes. The initial server rollout used
 the private `~/myhealth-deploy/database-network.compose.yaml` overlay; after this
 repository change is merged, the same mapping is part of `compose.deploy.yaml`.
 
-The host also has `myhealth-db-firewall.service`: its DOCKER-USER rule drops
-connections to the published port from outside `192.168.31.0/24`, before Docker
-SNAT can hide their source from PostgreSQL. Direct application-network connections
-are unaffected. The service reapplies the rule on boot and Docker service restart.
-It is already installed on `serv`; for a new host, install the reviewed files:
-
-```sh
-sudo install -m 755 infra/deploy/myhealth-db-firewall.sh /usr/local/sbin/myhealth-db-firewall
-sudo install -m 644 infra/deploy/myhealth-db-firewall.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now myhealth-db-firewall.service
-```
-
-Update both the firewall rule and Compose environment when changing the LAN IP
-or debug port. Do not remove the source-address firewall restriction while the
-debug port is published.
-
-Debug connection: host `192.168.31.100`, port `32770`, database `app`, user
-`myhealth_app`. Retrieve the generated password privately:
+No dedicated database firewall service or DOCKER-USER rule is installed.
+In PhpStorm or DBeaver, enable the built-in SSH tunnel: SSH server
+`192.168.31.100:22`, SSH user `hellsingoff`, authentication with your SSH key.
+Set the database host (as seen from the SSH server) to `127.0.0.1`, port `32770`,
+database `app`, user `myhealth_app`. Retrieve the generated password privately:
 
 ```sh
 ssh serv 'cat ~/myhealth-deploy/database-credentials.json'
+```
+
+Alternatively, open a manual tunnel and point the database client to
+`127.0.0.1:15432` on your computer:
+
+```sh
+ssh -N -L 127.0.0.1:15432:127.0.0.1:32770 serv
 ```
 
 To rotate the application password without recreating the database, install the

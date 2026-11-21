@@ -90,7 +90,7 @@ def rotate(args, home):
         except Exception:
             raise SystemExit('Rotation and recovery failed; inspect ' + str(recovery)) from None
         raise SystemExit('Rotation failed; previous password/configuration restored') from None
-    credentials = {'host': '192.168.31.100', 'port': 32770, 'database': 'app',
+    credentials = {'host': '127.0.0.1', 'port': 32770, 'database': 'app',
                    'user': 'myhealth_app', 'password': password}
     atomic(state / 'database-credentials.json', json.dumps(credentials, indent=2) + '\n')
     print('Password rotated; credentials: ' + str(state / 'database-credentials.json'))

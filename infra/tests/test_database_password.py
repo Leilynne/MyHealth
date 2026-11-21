@@ -61,6 +61,7 @@ class PasswordRotationTests(unittest.TestCase):
                     self.assertIn("''", statements[0])
                     credentials = home / 'myhealth-deploy/database-credentials.json'
                     self.assertEqual(password, json.loads(credentials.read_text())['password'])
+                    self.assertEqual('127.0.0.1', json.loads(credentials.read_text())['host'])
                     self.assertEqual(0o600, credentials.stat().st_mode & 0o777)
 
     def test_password_with_special_characters_is_encoded_and_saved_privately(self):
