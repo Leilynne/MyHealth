@@ -82,12 +82,28 @@ compose run --rm --no-deps --entrypoint php php bin/console doctrine:migrations:
 phase=starting
 compose up -d --no-build --no-deps --renew-anon-volumes --wait --wait-timeout 180 php
 
+phase=checking
 echo 'Read-only post-deploy checks'
 compose exec -T php php bin/console doctrine:migrations:up-to-date
 compose exec -T php php bin/console doctrine:schema:validate
-compose exec -T php curl --fail --silent --output /dev/null http://localhost/api/docs.jsonopenapi
-code=$(compose exec -T php curl --silent --output /dev/null --write-out '%{http_code}' http://localhost/api/user/current)
-test "$code" = 401
+check_http() {
+  local path=$1 expected=$2 code status
+  code=$(compose exec -T php curl --silent --show-error --connect-timeout 5 --max-time 15 \
+    --output /dev/null --write-out '%{http_code}' "http://127.0.0.1$path") || {
+    status=$?
+    printf 'HTTP check failed: GET %s, curl exit %s\n' "$path" "$status" >&2
+    return "$status"
+  }
+  if [ "$code" != "$expected" ]; then
+    printf 'HTTP check failed: GET %s, expected %s, got %s\n' "$path" "$expected" "$code" >&2
+    return 1
+  fi
+  printf 'HTTP check OK: GET %s → %s\n' "$path" "$code"
+}
+check_http /api/health 200
+# Documentation is protected by the same firewall as the rest of the API.
+check_http /api/docs.jsonopenapi 401
+check_http /api/user/current 401
 printf '%s\n' "$sha" >"$state/deployed-sha"
 printf '%s %s\n' "$(date -u +%FT%TZ)" "$sha" >>"$state/history.log"
 rm -f "$state/schema-attempt" "$state/failed-rollout"

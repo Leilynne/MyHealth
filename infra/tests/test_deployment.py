@@ -192,6 +192,18 @@ if args[0] == "compose":
         sys.exit("Compose files must resolve from outside the production directory")
 if "doctrine:migrations:migrate" in args and mode == "migration":
     sys.exit(1)
+if "curl" in args:
+    path = args[-1].split("/api/", 1)[1]
+    if mode == "http_transport":
+        sys.exit(28)
+    code = "200" if path == "health" else "401"
+    if mode == "http_server" and path == "health":
+        code = "500"
+    if mode == "http_public_docs" and path == "docs.jsonopenapi":
+        code = "200"
+    if "--fail" in args and code == "401":
+        sys.exit(22)
+    print(code, end="")
 ''')
         fake.chmod(0o755)
         self.log = self.home / "docker.log"
@@ -244,6 +256,33 @@ if "doctrine:migrations:migrate" in args and mode == "migration":
         retry = self.release("build", self.target)
         self.assertNotEqual(0, retry.returncode)
         self.assertTrue(any(args[0] == "build" for args in self.commands()))
+
+    def test_release_succeeds_with_protected_documentation(self):
+        result = self.release("success")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(self.target, (self.state / "deployed-sha").read_text().strip())
+        self.assertFalse((self.state / "schema-attempt").exists())
+        self.assertFalse((self.state / "failed-rollout").exists())
+        self.assertIn("Deployed " + self.target, result.stdout)
+        checks = [args[-1] for args in self.commands() if "curl" in args]
+        self.assertEqual(["http://127.0.0.1/api/health",
+                          "http://127.0.0.1/api/docs.jsonopenapi",
+                          "http://127.0.0.1/api/user/current"], checks)
+
+    def test_http_failures_report_cause_and_preserve_recovery_state(self):
+        for mode, message in [
+            ("http_server", "GET /api/health, expected 200, got 500"),
+            ("http_public_docs", "GET /api/docs.jsonopenapi, expected 401, got 200"),
+            ("http_transport", "GET /api/health, curl exit 28"),
+        ]:
+            with self.subTest(mode=mode):
+                result = self.release(mode)
+                self.assertNotEqual(0, result.returncode)
+                self.assertIn(message, result.stderr)
+                self.assertEqual(self.target, (self.state / "schema-attempt").read_text().strip())
+                self.assertEqual(self.target + " checking", (self.state / "failed-rollout").read_text().strip())
+                self.assertFalse((self.state / "deployed-sha").exists())
+                self.assertFalse(any("pg_restore" in args for args in self.commands()))
 
 
 if __name__ == "__main__":
