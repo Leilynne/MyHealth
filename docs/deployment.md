@@ -131,26 +131,6 @@ Alternatively, open a manual tunnel and point the database client to
 ssh -N -L 127.0.0.1:15432:127.0.0.1:32770 serv
 ```
 
-To rotate the application password without recreating the database, install the
-reviewed helper on `serv` (already installed during hardening) and run:
-
-```sh
-# Interactive: the password is hidden, repeated, and never passed in arguments.
-ssh -t serv 'python3 ~/myhealth-deploy/rotate-db-password.py'
-# Or generate a fresh random password and save it in the private credentials file.
-ssh serv 'python3 ~/myhealth-deploy/rotate-db-password.py --generate'
-```
-
-The helper takes the host deployment lock, saves the old environment privately,
-briefly stops PHP, changes the PostgreSQL role password, atomically updates
-`DATABASE_URL` in `.env.production`, and recreates only PHP using the same image.
-It verifies a database query and attempts to restore the old password/environment
-if rollout fails. This causes a short application interruption. It does not
-reinitialize the data volume or change the administrator password. Old environment
-copies under `~/myhealth-deploy/password-rotation-*` contain secrets; retain only
-as long as needed for recovery. Never commit them. Merely changing
-`POSTGRES_PASSWORD` in Compose does not change a password in an existing cluster.
-
 The nightly host backup script uses `myhealth_admin` over the Unix socket; its
 MyHealth entry must keep this role rather than the disabled bootstrap `app`.
 Initial database, globals, HBA and configuration backups are private under
