@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Food;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -42,10 +43,7 @@ class FoodRepository extends ServiceEntityRepository
         return $queryBuilder->getQuery()->getOneOrNullResult() ?? throw new NotFoundHttpException();
     }
 
-    /**
-     * @return array<int, Food>
-     */
-    public function findByFilters(int $userId, ?string $partialName = null): array
+    public function createFilteredQueryBuilder(int $userId, ?string $partialName = null): QueryBuilder
     {
         $queryBuilder = $this->createQueryBuilder('f')
             ->leftJoin('f.category', 'c')
@@ -69,7 +67,6 @@ class FoodRepository extends ServiceEntityRepository
 
         $queryBuilder->orderBy('f.name', 'ASC');
 
-        return $queryBuilder->getQuery()
-            ->getResult();
+        return $queryBuilder->addOrderBy('f.id', 'DESC');
     }
 }

@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\MedicationSchedule;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -23,10 +24,7 @@ class MedicationScheduleRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
-    /**
-     * @return array<int, MedicationSchedule>
-     */
-    public function findByUserId(int $userId): array
+    public function createUserQueryBuilder(int $userId): QueryBuilder
     {
         $qb = $this->createQueryBuilder('ms')
             ->leftJoin('ms.medicine', 'm')
@@ -35,7 +33,7 @@ class MedicationScheduleRepository extends ServiceEntityRepository
             ->setParameter('userId', $userId)
             ->orderBy('ms.timeOfDay', 'ASC');
 
-        return $qb->getQuery()->getResult();
+        return $qb->addOrderBy('ms.id', 'ASC');
     }
 
     public function findByIdAndUserId(int $id, int $userId): MedicationSchedule

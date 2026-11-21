@@ -44,9 +44,9 @@ readonly class FoodIntakeTotalNutrientsProvider implements ProviderInterface
 
         $foodIntakes = $this->foodIntakeRepository->findByFilters($user->getId(), $since);
 
-        $fats = 0;
-        $carbohydrates = 0;
-        $proteins = 0;
+        $fats = 0.0;
+        $carbohydrates = 0.0;
+        $proteins = 0.0;
 
         foreach ($foodIntakes as $foodIntake) {
             $fats += $foodIntake->getFood()->getFats() * $foodIntake->getAmount() / 100;
@@ -55,9 +55,9 @@ readonly class FoodIntakeTotalNutrientsProvider implements ProviderInterface
         }
 
         $resource = new FoodIntakeResource();
-        $resource->totalFats = (int) $fats;
-        $resource->totalCarbohydrates = (int) $carbohydrates;
-        $resource->totalProteins = (int) $proteins;
+        $resource->totalFats = $fats;
+        $resource->totalCarbohydrates = $carbohydrates;
+        $resource->totalProteins = $proteins;
 
         return $resource;
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\State\WeightParameters;
 
 use ApiPlatform\Metadata\Operation;
+use ApiPlatform\State\Pagination\PaginatorInterface;
 use ApiPlatform\State\ProviderInterface;
 use App\ApiResource\Filter\PeriodFilter;
 use App\ApiResource\WeightParametersResource;
@@ -12,10 +13,11 @@ use App\Enum\PeriodEnum;
 use App\Mapper\WeightParametersMapper;
 use App\Repository\WeightParametersRepository;
 use App\Security\SecurityHelperTrait;
+use App\State\CollectionPaginator;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
- * @implements ProviderInterface<WeightParametersResource[]>
+ * @implements ProviderInterface<WeightParametersResource>
  */
 readonly class WeightParametersCollectionProvider implements ProviderInterface
 {
@@ -25,6 +27,7 @@ readonly class WeightParametersCollectionProvider implements ProviderInterface
         private Security $security,
         private WeightParametersRepository $weightParametersRepository,
         private WeightParametersMapper $weightParametersMapper,
+        private CollectionPaginator $collectionPaginator,
     ) {
     }
 
@@ -33,10 +36,7 @@ readonly class WeightParametersCollectionProvider implements ProviderInterface
         return $this->security;
     }
 
-    /**'
-     * @return WeightParametersResource[]
-     */
-    public function provide(Operation $operation, array $uriVariables = [], array $context = []): array
+    public function provide(Operation $operation, array $uriVariables = [], array $context = []): PaginatorInterface
     {
         $user = $this->getUserStrict();
 
@@ -48,14 +48,11 @@ readonly class WeightParametersCollectionProvider implements ProviderInterface
             PeriodEnum::Month => new \DateTimeImmutable('-1 month'),
         };
 
-        $weightParameters = $this->weightParametersRepository->findByUserAndSince($user->getId(), $since);
-
-        $output = [];
-
-        foreach ($weightParameters as $weightParameter) {
-            $output[] = $this->weightParametersMapper->mapEntityToResource($weightParameter);
-        }
-
-        return $output;
+        return $this->collectionPaginator->paginate(
+            $this->weightParametersRepository->createFilteredQueryBuilder($user->getId(), $since),
+            $operation,
+            $context,
+            $this->weightParametersMapper->mapEntityToResource(...),
+        );
     }
 }

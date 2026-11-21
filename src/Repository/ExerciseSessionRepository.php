@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\ExerciseSession;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -27,6 +28,11 @@ class ExerciseSessionRepository extends ServiceEntityRepository
      */
     public function findByFilters(int $userId, ?\DateTimeImmutable $since = null): array
     {
+        return $this->createFilteredQueryBuilder($userId, $since)->getQuery()->getResult();
+    }
+
+    public function createFilteredQueryBuilder(int $userId, ?\DateTimeImmutable $since = null): QueryBuilder
+    {
         $queryBuilder = $this->createQueryBuilder('es')
             ->leftJoin('es.exercise', 'e')
             ->select('es', 'e');
@@ -41,7 +47,6 @@ class ExerciseSessionRepository extends ServiceEntityRepository
 
         $queryBuilder->orderBy('es.performedAt', 'DESC');
 
-        return $queryBuilder->getQuery()
-            ->getResult();
+        return $queryBuilder->addOrderBy('es.id', 'DESC');
     }
 }

@@ -21,7 +21,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     operations: [
         new GetCollection(
             uriTemplate: '/exercise',
-            paginationEnabled: false,
+            paginationEnabled: true,
             normalizationContext: ['groups' => [self::OUTPUT]],
             filters: [
                 NameFilter::class,

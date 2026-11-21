@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\State\ExerciseSession;
 
 use ApiPlatform\Metadata\Operation;
+use ApiPlatform\State\Pagination\PaginatorInterface;
 use ApiPlatform\State\ProviderInterface;
 use App\ApiResource\ExerciseSessionResource;
 use App\ApiResource\Filter\PeriodFilter;
@@ -12,10 +13,11 @@ use App\Enum\PeriodEnum;
 use App\Mapper\ExerciseSessionMapper;
 use App\Repository\ExerciseSessionRepository;
 use App\Security\SecurityHelperTrait;
+use App\State\CollectionPaginator;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
- * @implements ProviderInterface<ExerciseSessionResource[]>
+ * @implements ProviderInterface<ExerciseSessionResource>
  */
 readonly class ExerciseSessionCollectionProvider implements ProviderInterface
 {
@@ -25,6 +27,7 @@ readonly class ExerciseSessionCollectionProvider implements ProviderInterface
         private Security $security,
         private ExerciseSessionRepository $exerciseSessionRepository,
         private ExerciseSessionMapper $exerciseSessionMapper,
+        private CollectionPaginator $collectionPaginator,
     ) {
     }
 
@@ -33,10 +36,7 @@ readonly class ExerciseSessionCollectionProvider implements ProviderInterface
         return $this->security;
     }
 
-    /**'
-     * @return ExerciseSessionResource[]
-     */
-    public function provide(Operation $operation, array $uriVariables = [], array $context = []): array
+    public function provide(Operation $operation, array $uriVariables = [], array $context = []): PaginatorInterface
     {
         $user = $this->getUserStrict();
 
@@ -49,14 +49,11 @@ readonly class ExerciseSessionCollectionProvider implements ProviderInterface
             PeriodEnum::Month => new \DateTimeImmutable('-1 month'),
         };
 
-        $exerciseSessions = $this->exerciseSessionRepository->findByFilters($user->getId(), $since);
-
-        $output = [];
-
-        foreach ($exerciseSessions as $exerciseSession) {
-            $output[] = $this->exerciseSessionMapper->mapEntityToResource($exerciseSession);
-        }
-
-        return $output;
+        return $this->collectionPaginator->paginate(
+            $this->exerciseSessionRepository->createFilteredQueryBuilder($user->getId(), $since),
+            $operation,
+            $context,
+            $this->exerciseSessionMapper->mapEntityToResource(...),
+        );
     }
 }

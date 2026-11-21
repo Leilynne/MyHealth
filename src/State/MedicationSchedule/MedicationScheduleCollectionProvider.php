@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace App\State\MedicationSchedule;
 
 use ApiPlatform\Metadata\Operation;
+use ApiPlatform\State\Pagination\PaginatorInterface;
 use ApiPlatform\State\ProviderInterface;
 use App\ApiResource\MedicationScheduleResource;
 use App\Mapper\MedicationScheduleMapper;
 use App\Repository\MedicationScheduleRepository;
 use App\Security\SecurityHelperTrait;
+use App\State\CollectionPaginator;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
- * @implements ProviderInterface<MedicationScheduleResource[]>
+ * @implements ProviderInterface<MedicationScheduleResource>
  */
 readonly class MedicationScheduleCollectionProvider implements ProviderInterface
 {
@@ -23,6 +25,7 @@ readonly class MedicationScheduleCollectionProvider implements ProviderInterface
         private Security $security,
         private MedicationScheduleRepository $medicationScheduleRepository,
         private MedicationScheduleMapper $medicationScheduleMapper,
+        private CollectionPaginator $collectionPaginator,
     ) {
     }
 
@@ -31,21 +34,15 @@ readonly class MedicationScheduleCollectionProvider implements ProviderInterface
         return $this->security;
     }
 
-    /**'
-     * @return MedicationScheduleResource[]
-     */
-    public function provide(Operation $operation, array $uriVariables = [], array $context = []): array
+    public function provide(Operation $operation, array $uriVariables = [], array $context = []): PaginatorInterface
     {
         $user = $this->getUserStrict();
 
-        $medicationSchedules = $this->medicationScheduleRepository->findByUserId($user->getId());
-
-        $output = [];
-
-        foreach ($medicationSchedules as $medicationSchedule) {
-            $output[] = $this->medicationScheduleMapper->mapEntityToResource($medicationSchedule);
-        }
-
-        return $output;
+        return $this->collectionPaginator->paginate(
+            $this->medicationScheduleRepository->createUserQueryBuilder($user->getId()),
+            $operation,
+            $context,
+            $this->medicationScheduleMapper->mapEntityToResource(...),
+        );
     }
 }

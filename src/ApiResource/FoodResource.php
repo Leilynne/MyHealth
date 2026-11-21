@@ -21,7 +21,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     operations: [
         new GetCollection(
             uriTemplate: '/food',
-            paginationEnabled: false,
+            paginationEnabled: true,
             normalizationContext: ['groups' => [self::OUTPUT]],
             filters: [
                 NameFilter::class,
@@ -63,19 +63,19 @@ class FoodResource
     public string $description;
 
     #[Groups([self::OUTPUT, self::INPUT])]
-    #[Assert\Positive]
+    #[Assert\PositiveOrZero]
     #[Assert\NotNull]
-    public int $proteins;
+    public float $proteins;
 
     #[Groups([self::OUTPUT, self::INPUT])]
-    #[Assert\Positive]
+    #[Assert\PositiveOrZero]
     #[Assert\NotNull]
-    public int $fats;
+    public float $fats;
 
     #[Groups([self::OUTPUT, self::INPUT])]
-    #[Assert\Positive]
+    #[Assert\PositiveOrZero]
     #[Assert\NotNull]
-    public int $carbohydrates;
+    public float $carbohydrates;
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Positive]
