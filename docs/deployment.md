@@ -2,7 +2,7 @@
 
 The reference is Epicly Unstable on `serv`. MyHealth uses its own repository-scoped
 runners and restricted SSH key while sharing the existing rootless CI Docker daemon.
-Production remains in `/home/hellsingoff/MyHealth`, Compose project `myhealth`;
+Production remains in `~/MyHealth`, Compose project `myhealth`;
 the existing PostgreSQL 16 container, data volume and Caddy network are preserved.
 
 ## Checks before merge
@@ -18,7 +18,9 @@ The heavy job runs in this order:
 3. Build and start the disposable PHP/PostgreSQL stack, applying migrations to an empty DB.
 4. `composer check`, including Rector, PHP-CS-Fixer, PHP/YAML lint and container validation.
 5. Locked dependency audit, migration state and Doctrine schema validation.
-6. HTTP registration/login, persistence, validation and worker user-isolation smoke checks.
+6. Healthcheck failure and recovery with the disposable database stopped and restarted,
+   then explicit schema initialization (stopping this database clears its tmpfs).
+   HTTP registration/login, persistence, validation and worker user-isolation smoke checks.
 7. Build the production image from public defaults.
 8. Always remove this run's containers, volumes, network, workspace and image tags.
 
@@ -47,7 +49,7 @@ runner has no Docker socket and can only call the forced SSH command.
 From a reviewed checkout on `serv`, run:
 
 ```sh
-bash infra/deploy/install-serv.sh
+MYHEALTH_FORGEJO_URL=https://forgejo.example.com bash infra/deploy/install-serv.sh
 ```
 
 The installer creates three repository-scoped runners under `~/forgejo-runner/myhealth-*`
@@ -56,11 +58,17 @@ in the private untracked `~/MyHealth/.env.production`, and installs the restrict
 It does not restart or deploy the application or database. Never commit that dotenv
 file or the runner directories. The read-only Forgejo token stays in
 `~/myhealth-deploy/read-token`, outside all runner mounts.
-The installer uses the active `hellsingoff` automation account by default;
+The installer uses the current host account name for the automation account by default;
 `MYHEALTH_FORGEJO_AUTOMATION_USER` selects another account whose API access works.
 Its `read:repository` scope covers repositories accessible to that account, while
 the installed command and status verifier target only `Leilynne/MyHealth`.
 The installer validates API access before retaining or replacing a token.
+On an existing installation, it can read the instance URL from the registered CI
+runner; otherwise set `MYHEALTH_FORGEJO_URL` to the real instance URL. The installer
+saves it in the private `~/myhealth-deploy/forgejo-url` file. The deployment runner
+reads its SSH username from the private `~/forgejo-runner/myhealth-deploy/ssh_config`.
+Run the installer before using the updated deployment workflow. Production also
+requires `DEFAULT_URI` in `.env.production`; local development defaults to localhost.
 
 The installed trust anchor is `~/myhealth-deploy/serv-command.sh`. It accepts only
 `deploy <full lowercase SHA>`, requires that SHA to belong to Forgejo `main`, and
@@ -81,6 +89,25 @@ the running image as `myhealth-php:previous`. It then stops PHP, applies transac
 migrations, starts the immutable SHA-tagged production image, and performs read-only
 migration/schema/OpenAPI/unauthorized-request checks. The fixture-producing runtime
 smoke script is used only in isolated CI, never against production.
+
+The container healthcheck calls `GET /api/health` through the HTTP application.
+The Symfony handler runs read-only `SELECT 1` using the application DB connection;
+it returns 200 on success and a generic 503 on failure, without database details.
+Responses are not cached. The probe has a four-second HTTP deadline and Docker
+marks the container unhealthy after three failures at ten-second intervals,
+following a sixty-second startup grace period.
+
+Normal container startup waits for the database but never applies migrations.
+Production migrations run only in the explicit deployment step before PHP starts.
+For local development, apply them explicitly with
+`docker compose exec php php bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing`.
+The disposable CI stack retains its own explicit empty-database initialization.
+
+Both application and PostgreSQL containers use `json-file` rotation with `max-size=10m`
+and `max-file=3`. These settings apply when containers are recreated. The deployment
+script recreates PHP only; applying rotation to an existing PostgreSQL container
+requires a separate maintenance restart with container recreation, preserving its
+data volume. A plain container restart does not apply new logging options.
 
 Successful releases are recorded in `~/myhealth-deploy/deployed-sha` and `history.log`.
 Five predeploy dumps are retained. Build/preparation failures leave the previous
@@ -116,7 +143,7 @@ repository change is merged, the same mapping is part of `compose.deploy.yaml`.
 
 No dedicated database firewall service or DOCKER-USER rule is installed.
 In PhpStorm or DBeaver, enable the built-in SSH tunnel: SSH server
-`192.168.31.100:22`, SSH user `hellsingoff`, authentication with your SSH key.
+your `serv` host on port 22, your server account, authentication with your SSH key.
 Set the database host (as seen from the SSH server) to `127.0.0.1`, port `32770`,
 database `app`, user `myhealth_app`. Retrieve the generated password privately:
 

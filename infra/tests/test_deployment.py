@@ -22,6 +22,7 @@ class CommitGateTests(unittest.TestCase):
     def call(self, responses):
         with tempfile.TemporaryDirectory() as directory:
             Path(directory, "read-token").write_text("test-only-token")
+            Path(directory, "forgejo-url").write_text("https://forgejo.example.com")
             with patch.dict(os.environ, MYHEALTH_DEPLOY_DIR=directory):
                 with patch.object(ci, "urlopen", side_effect=responses) as request:
                     ci.require_ci(SHA)
@@ -30,6 +31,7 @@ class CommitGateTests(unittest.TestCase):
     def test_success_for_exact_context(self):
         request = self.call([self.statuses([{"context": ci.CONTEXT, "status": "success"}])])
         self.assertIn("/commits/" + SHA + "/statuses?", request.call_args.args[0].full_url)
+        self.assertTrue(request.call_args.args[0].full_url.startswith("https://forgejo.example.com/"))
 
     def test_pending_retry_supersedes_old_success(self):
         for state in ["pending", "failure", "error"]:
@@ -126,6 +128,34 @@ q_head
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("older", result.stdout.strip())
         self.assertIn("removed cancelled", result.stderr)
+
+
+class EntrypointTests(unittest.TestCase):
+    def test_normal_start_checks_database_without_running_migrations(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            (work / 'composer.json').write_text('{}')
+            (work / 'vendor').mkdir()
+            (work / 'vendor/autoload.php').touch()
+            # Existing migrations must not make a normal start apply them.
+            (work / 'migrations').mkdir()
+            (work / 'migrations/VersionTest.php').touch()
+            binary = work / 'bin'
+            binary.mkdir()
+            log = work / 'commands'
+            for name in ['php', 'docker-php-entrypoint']:
+                executable = binary / name
+                executable.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$COMMAND_LOG"\n')
+                executable.chmod(0o755)
+            result = subprocess.run(['sh', str(ROOT / 'frankenphp/docker-entrypoint.sh'), 'frankenphp'],
+                                    cwd=work, text=True, capture_output=True,
+                                    env=dict(os.environ, PATH=str(binary) + os.pathsep + os.environ['PATH'],
+                                             DATABASE_URL='fixture-only', COMMAND_LOG=str(log)))
+            self.assertEqual(0, result.returncode, result.stderr)
+            commands = log.read_text()
+            self.assertIn('dbal:run-sql -q SELECT 1', commands)
+            self.assertNotIn('migrations:', commands)
+            self.assertTrue(commands.endswith('frankenphp\n'))
 
 
 class ReleaseFailureTests(unittest.TestCase):

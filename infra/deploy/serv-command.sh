@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installed trust anchor of the restricted deploy key. No shell access is granted.
 set -euo pipefail
-serv_home=${MYHEALTH_SERV_HOME:-/home/hellsingoff}
+serv_home=${MYHEALTH_SERV_HOME:-$HOME}
 repo=$serv_home/forgejo/data/git/repositories/leilynne/myhealth.git
 deploy_dir=$serv_home/myhealth-deploy
 ci_daemon=${MYHEALTH_CI_DAEMON:-forgejo-runner-docker}

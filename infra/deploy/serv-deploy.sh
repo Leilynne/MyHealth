@@ -3,7 +3,7 @@ set -euo pipefail
 umask 077
 sha=${1:?full commit SHA required}
 [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 2
-serv_home=${MYHEALTH_SERV_HOME:-/home/hellsingoff}
+serv_home=${MYHEALTH_SERV_HOME:-$HOME}
 repo=$serv_home/forgejo/data/git/repositories/leilynne/myhealth.git
 prod=$serv_home/MyHealth
 state=$serv_home/myhealth-deploy

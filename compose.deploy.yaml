@@ -8,7 +8,7 @@ services:
       APP_RUNTIME_OPTIONS: '{"disable_dotenv":true}'
       APP_SECRET: ${APP_SECRET:?Set the production application secret}
       DATABASE_URL: ${DATABASE_URL:?Set the production database URL}
-      DEFAULT_URI: ${DEFAULT_URI:-https://myhealth.hellsingoff.org}
+      DEFAULT_URI: ${DEFAULT_URI:?Set the production application URL}
       CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:?Set the production CORS policy}
   database:
     # Database clients reach this host-local port through an SSH tunnel.

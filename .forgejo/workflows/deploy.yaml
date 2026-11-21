@@ -23,10 +23,10 @@ jobs:
         env:
           TARGET_SHA: ${{ inputs.sha || forgejo.sha }}
         run: |
-          exec ssh -i /deploy/id_ed25519 \
+          exec ssh -F /deploy/ssh_config -i /deploy/id_ed25519 \
             -o BatchMode=yes \
             -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile=/deploy/known_hosts \
             -o ServerAliveInterval=30 \
-            hellsingoff@172.20.0.1 "deploy $TARGET_SHA"
+            myhealth-production "deploy $TARGET_SHA"
