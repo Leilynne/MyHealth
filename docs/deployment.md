@@ -91,3 +91,48 @@ refused before any Docker command runs. A rollback to
 an older schema requires a separately verified manual restore and clearing the
 `schema-attempt` marker and updating `deployed-sha` to the restored release.
 No rollout is part of installing this configuration.
+
+## Production database access
+
+The existing database was preserved during the November 2026 hardening. The
+application now uses `myhealth_app`, which owns database `app` and its public
+schema/tables, but has no SUPERUSER, CREATEDB, CREATEROLE, REPLICATION or BYPASSRLS
+attributes. Schema ownership is retained for the existing migration workflow;
+this is not yet a separation between a DML-only runtime role and a migration role.
+The bootstrap role `app` cannot lose SUPERUSER (PostgreSQL requires it for the
+bootstrap user); it has NOLOGIN and no password. `myhealth_admin` is reserved for
+local maintenance and backups. It is rejected over TCP by `pg_hba.conf`.
+
+On `serv`, `.env.production` selects `MYHEALTH_DB_PORT=32770`. The production
+overlay publishes this port only on `127.0.0.1`; database clients connect through
+SSH rather than directly over the LAN. Persisted `pg_hba.conf` additionally permits
+`myhealth_app` into database `app` only from loopback and the application network
+`172.23.0.0/16`, using SCRAM authentication. Docker may present host-local tunnel
+connections as the bridge gateway address. Other IPv4 and all IPv6 TCP sources
+are rejected. Review
+this policy if the application network changes. The initial server rollout used
+the private `~/myhealth-deploy/database-network.compose.yaml` overlay; after this
+repository change is merged, the same mapping is part of `compose.deploy.yaml`.
+
+No dedicated database firewall service or DOCKER-USER rule is installed.
+In PhpStorm or DBeaver, enable the built-in SSH tunnel: SSH server
+`192.168.31.100:22`, SSH user `hellsingoff`, authentication with your SSH key.
+Set the database host (as seen from the SSH server) to `127.0.0.1`, port `32770`,
+database `app`, user `myhealth_app`. Retrieve the generated password privately:
+
+```sh
+ssh serv 'cat ~/myhealth-deploy/database-credentials.json'
+```
+
+Alternatively, open a manual tunnel and point the database client to
+`127.0.0.1:15432` on your computer:
+
+```sh
+ssh -N -L 127.0.0.1:15432:127.0.0.1:32770 serv
+```
+
+The nightly host backup script uses `myhealth_admin` over the Unix socket; its
+MyHealth entry must keep this role rather than the disabled bootstrap `app`.
+Initial database, globals, HBA and configuration backups are private under
+`~/backups/myhealth/hardening-*`. SSH/Docker access on the host is required for
+local administrator access.
