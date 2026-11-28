@@ -8,11 +8,15 @@ concurrency:
   group: myhealth-quality-${{ forgejo.ref }}
   cancel-in-progress: true
 
+# Queue wait is included in each heavy job budget.
+env:
+  CI_LOCK_WAIT_SECONDS: "2400"
+
 jobs:
   quality:
     name: PHP · Quality, migrations & runtime
     runs-on: homelab-bootstrap
-    # Includes waiting for the FIFO queue shared with Epicly Unstable and Everything.
+    # 40m shared queue + 45m checks + 5m setup/cleanup.
     timeout-minutes: 90
     steps:
       - uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

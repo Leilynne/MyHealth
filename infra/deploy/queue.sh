@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
-# --- Fair queue for epicly-forgejo-ci-lock (shared by epicly CI, everything CI and the
-# host jobs of both projects; keep the copies in these repositories identical).
+# --- Fair queue for forgejo-ci-lock, shared by all serv projects.
+CI_SHARED_LOCK_NAME=forgejo-ci-lock
+CI_SHARED_LABEL_PREFIX=forgejo.ci
+CI_SHARED_TICKET_PREFIX=forgejo-ci-ticket
+# Keep these copies identical. The legacy lock and labels are compatibility guards
+# for old commits: never create an independent queue during a rolling migration.
 # Every waiter registers a ticket: a self-expiring container labelled with the time it
 # started waiting and with its owner. Only the oldest live ticket may take a free lock,
 # so whoever waited longest goes next instead of whoever polls at the right moment.
@@ -25,10 +29,12 @@ q_head() {
 # q_acquire OWNER RUN JOB ATTEMPT WAIT_SECONDS POLL_SECONDS: 0 = lock taken, 1 = gave up.
 q_acquire() {
   local owner=$1 run=$2 job=$3 attempt=$4 wait=$5 poll=$6
-  local ticket="epicly-ci-ticket-$owner" deadline=$((SECONDS + wait)) announced=false holder holder_run busy
+  local ticket="forgejo-ci-ticket-$owner" deadline=$((SECONDS + wait)) announced=false holder holder_run busy stamp
   q_docker rm -f "$ticket" >/dev/null 2>&1 || true
-  q_docker run --detach --rm --name "$ticket" --label "epicly.ci.ticket=$(date +%s%N)" \
-    --label "epicly.ci.orchestrator=$owner" busybox:1.37 sleep "$((wait + 600))" >/dev/null
+  stamp=$(date +%s%N)
+  q_docker run --detach --rm --name "$ticket" \
+    --label "forgejo.ci.ticket=$stamp" --label "forgejo.ci.orchestrator=$owner" \
+    --label "epicly.ci.ticket=$stamp" --label "epicly.ci.orchestrator=$owner" busybox:1.37 sleep "$((wait + 600))" >/dev/null
   while :; do
     busy=false
     if q_docker inspect epicly-forgejo-ci-lock >/dev/null 2>&1; then
@@ -36,15 +42,30 @@ q_acquire() {
       holder_run=$(q_docker inspect --format '{{index .Config.Labels "epicly.ci.run"}}' epicly-forgejo-ci-lock 2>/dev/null || true)
       if [ -n "$holder" ] && q_running "$holder"; then
         busy=true
-      else
+      elif [ "$(q_head)" = "$ticket" ]; then
         q_reap_stale
+      else
+        busy=true
       fi
     fi
     if [ "$busy" = false ] && [ "$(q_head)" = "$ticket" ] &&
       q_docker create --name epicly-forgejo-ci-lock \
+        --label "forgejo.ci.run=$run" --label "forgejo.ci.job=$job" \
+        --label "forgejo.ci.attempt=$attempt" --label "forgejo.ci.orchestrator=$owner" \
         --label "epicly.ci.run=$run" --label "epicly.ci.job=$job" \
         --label "epicly.ci.attempt=$attempt" --label "epicly.ci.orchestrator=$owner" \
         busybox:1.37 true >/dev/null 2>&1; then
+      # The legacy guard is acquired atomically first, including against old clients.
+      # A leftover neutral alias is safe to replace only while we own that guard.
+      q_docker rm forgejo-ci-lock >/dev/null 2>&1 || true
+      if ! q_docker create --name forgejo-ci-lock \
+        --label "forgejo.ci.run=$run" --label "forgejo.ci.job=$job" \
+        --label "forgejo.ci.attempt=$attempt" --label "forgejo.ci.orchestrator=$owner" \
+        busybox:1.37 true >/dev/null; then
+        q_docker rm epicly-forgejo-ci-lock >/dev/null 2>&1 || true
+        q_docker rm -f "$ticket" >/dev/null 2>&1 || true
+        return 1
+      fi
       q_docker rm -f "$ticket" >/dev/null 2>&1 || true
       return 0
     fi

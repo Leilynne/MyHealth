@@ -53,6 +53,7 @@ with os.fdopen(fd, "w") as output:
 PY
 fi
 
+install -m 600 "$source_dir/infra/deploy/queue.sh" "$runner_dir/shared-queue.sh"
 install -m 700 "$source_dir/infra/deploy/serv-command.sh" "$deploy_dir/serv-command.sh"
 install -m 600 "$source_dir/infra/deploy/runners.compose.yaml" "$runner_dir/compose.myhealth.yaml"
 key=$runner_dir/myhealth-deploy/id_ed25519
@@ -73,12 +74,13 @@ cd "$runner_dir"
 updated_runners=()
 for role in ci gate deploy; do
   label=homelab-bootstrap
-  execution=docker://epicly-ci-job:local
+  execution=docker://forgejo-ci-job:local
   capacity=1
   memory=512m
   cpus=1
+  runner_timeout=2h
   if [ "$role" = gate ]; then label=homelab-gate; capacity=2; memory=256m; cpus=0.5; fi
-  if [ "$role" = deploy ]; then label=homelab-deploy; execution=host; fi
+  if [ "$role" = deploy ]; then label=homelab-deploy; execution=host; runner_timeout=6h; fi
   directory=$runner_dir/myhealth-$role
   file=/data/.runner
   if [ "$role" = deploy ]; then file=/deploy/.runner; fi
@@ -89,7 +91,7 @@ log:
 runner:
   file: $file
   capacity: $capacity
-  timeout: 2h
+  timeout: $runner_timeout
   shutdown_timeout: 30m
   fetch_interval: 5s
   envs:

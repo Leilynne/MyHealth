@@ -64,12 +64,15 @@ q_reap_stale() {
     while IFS= read -r resource; do q_docker network rm "$resource" >/dev/null; done < <(q_docker network ls -q --filter "label=com.docker.compose.project=$project")
     q_docker image rm "$project-php:latest" "myhealth-ci-prod:$project" >/dev/null 2>&1 || true
   done
+  q_docker rm forgejo-ci-lock >/dev/null 2>&1 || true
   q_docker rm epicly-forgejo-ci-lock >/dev/null
 }
 # shellcheck source=/dev/null
-source "$tooling/queue.sh"
+queue="$serv_home/forgejo-runner/shared-queue.sh"
+if [ ! -f "$queue" ]; then queue="$tooling/queue.sh"; fi
+source "$queue"
 ci_holder="serv-myhealth-job-$$"
-ci_docker run --detach --rm --name "$ci_holder" busybox:1.37 sleep 13200 >/dev/null
+ci_docker run --detach --rm --name "$ci_holder" busybox:1.37 sleep 13800 >/dev/null
 q_acquire "$ci_holder" 0 serv-host "" 2400 20 || {
   echo 'Timed out waiting in the shared CI queue' >&2; exit 1;
 }
