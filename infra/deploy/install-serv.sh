@@ -54,7 +54,14 @@ PY
 fi
 
 install -m 700 "$source_dir/infra/deploy/serv-command.sh" "$deploy_dir/serv-command.sh"
-install -m 600 "$source_dir/infra/deploy/runners.compose.yaml" "$runner_dir/compose.myhealth.yaml"
+# Shared stacks already own the MyHealth services. Keep the overlay only for legacy stacks.
+compose_files=(-f compose.yaml)
+if docker compose -f "$runner_dir/compose.yaml" config --services | python3 -c 'import sys; sys.exit(not {"myhealth-ci", "myhealth-gate", "myhealth-deploy"}.issubset(sys.stdin.read().split()))'; then
+  : # Use the shared compose.yaml without overwriting its compatibility overlay.
+else
+  install -m 600 "$source_dir/infra/deploy/runners.compose.yaml" "$runner_dir/compose.myhealth.yaml"
+  compose_files+=(-f compose.myhealth.yaml)
+fi
 key=$runner_dir/myhealth-deploy/id_ed25519
 if [ ! -f "$key" ]; then ssh-keygen -q -t ed25519 -N '' -C myhealth-deploy -f "$key"; fi
 chmod 600 "$key"
@@ -112,16 +119,16 @@ CONFIG
   fi
   if [ ! -f "$directory/.runner" ]; then
     token=$(docker exec -u git forgejo forgejo forgejo-cli actions generate-runner-token --scope Leilynne/MyHealth | tail -1)
-    docker compose -f compose.yaml -f compose.myhealth.yaml run --rm --no-deps -T "myhealth-$role" \
+    docker compose "${compose_files[@]}" run --rm --no-deps -T "myhealth-$role" \
       forgejo-runner register --no-interactive --config "${file%/*}/config.yaml" \
       --instance "$forgejo_url/" --token "$token" \
       --name "serv-myhealth-$role" --labels "$label:$execution" </dev/null
     chmod 600 "$directory/.runner"
   fi
 done
-docker compose -f compose.yaml -f compose.myhealth.yaml config --quiet
-docker compose -f compose.yaml -f compose.myhealth.yaml up -d --no-deps myhealth-ci myhealth-gate myhealth-deploy
+docker compose "${compose_files[@]}" config --quiet
+docker compose "${compose_files[@]}" up -d --no-deps myhealth-ci myhealth-gate myhealth-deploy
 if [ "${#updated_runners[@]}" -gt 0 ]; then
-  docker compose -f compose.yaml -f compose.myhealth.yaml restart "${updated_runners[@]}"
+  docker compose "${compose_files[@]}" restart "${updated_runners[@]}"
 fi
 echo 'MyHealth runners, restricted deploy key and preserved environment installed; production was not restarted.'
