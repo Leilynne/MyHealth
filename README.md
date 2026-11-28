@@ -2,10 +2,15 @@
 
 ## Runtime and upgrade checks
 
-The application targets PHP 8.5, FrankenPHP 1.13.6 and Symfony 8.1.
+The application targets PHP 8.5, FrankenPHP 1.14.0, Symfony 8.2 and API Platform 5.0.
 The Dockerfile pins the base image tag and digest so CI and deployment use the reviewed runtime.
 Dependabot can propose tag and digest updates; validate them with the checks below.
-PHP 8.6 is not enabled until an official FrankenPHP image and the migration tooling support it.
+PHP 8.6 requires a separate compatibility review of the migration tools and PHP extensions.
+
+API Platform 5.0 removes the unused, abandoned `doctrine/common` dependency required by
+the 4.x components, so the normal Composer audit can pass without exceptions or ignored findings.
+The dependency refresh keeps PostgreSQL 16 in the disposable test stack; database major upgrades
+need their own compatibility and migration review.
 
 Run the checks in a disposable environment, independent of the development and production databases:
 
@@ -38,6 +43,9 @@ API routes require authentication by default, including the API entrypoint and
 documentation. Only `POST /api/login`, `POST /api/register`, `POST /api/token/refresh`
 and `GET`/`HEAD /api/health` are public, as listed in `config/packages/security.yaml`.
 Add any new public endpoint explicitly before the default authenticated rule.
+
+Missing or invalid bearer tokens return HTTP 401 with an `application/problem+json` body,
+a `WWW-Authenticate: Bearer` challenge and `Cache-Control: no-store, private`.
 
 Login and registration return `token`, `expiresAt`, `refreshToken`, `refreshExpiresAt`.
 Dates use RFC 3339. The `token` field remains the access token for compatibility.
