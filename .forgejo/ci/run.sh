@@ -9,8 +9,9 @@
 #   run.sh cleanup          tear down this job and release the lock it owns
 set -euo pipefail
 
+# Shared protocol names stay compatible with installed runners and host tooling.
 LOCK=epicly-forgejo-ci-lock
-PREFIX=epicly-ci
+PREFIX=myhealth-ci
 TOOLS_IMAGE=docker:29.9.3-cli@sha256:2357639ad1ea7d0194134bf3292622fd4e562483966ed674e5d7c945b5f3b28d
 LOCK_WAIT_SECONDS=${CI_LOCK_WAIT_SECONDS:-2400}
 LOCK_POLL_SECONDS=${CI_LOCK_POLL_SECONDS:-15}
@@ -43,7 +44,7 @@ teardown() {
 }
 
 reap_stale_lock() {
-  local run job attempt previous
+  local run job attempt previous prefix
   run=$(label run); job=$(label job); attempt=$(label attempt)
   [[ "$run" =~ ^[0-9]+$ && "$job" =~ ^[a-zA-Z0-9_-]+$ && "$attempt" =~ ^[0-9]*$ ]] || {
     echo 'Invalid CI lock labels; inspect the isolated daemon' >&2
@@ -51,8 +52,8 @@ reap_stale_lock() {
   }
   previous="$run-$job${attempt:+-attempt-$attempt}"
   echo "Reaping the stale CI lock of run $run ($job)"
-  teardown "epicly-ci-$previous" "epicly-ci-$previous"
-  for prefix in everything-ci everything-client-ci; do
+  # Keep epicly-ci for legacy MyHealth runs and the Epicly Unstable project.
+  for prefix in epicly-ci myhealth-ci everything-ci everything-client-ci; do
     teardown "$prefix-$previous" "$prefix-$previous"
   done
   docker rm "$LOCK" >/dev/null
