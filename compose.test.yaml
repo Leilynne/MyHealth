@@ -20,7 +20,7 @@ services:
       APP_RUNTIME_OPTIONS: '{"disable_dotenv":true}'
       CORS_ALLOW_ORIGIN: '^https?://localhost(:[0-9]+)?$$'
       DEFAULT_URI: http://localhost
-      DATABASE_URL: postgresql://app:runtime-check-only@database:5432/app?serverVersion=16&charset=utf8
+      DATABASE_URL: postgresql://app:runtime-check-only@database:5432/app?serverVersion=19&charset=utf8
       GOMAXPROCS: "2"
       GIT_CONFIG_COUNT: "1"
       GIT_CONFIG_KEY_0: safe.directory
@@ -34,13 +34,13 @@ services:
         condition: service_healthy
 
   database:
-    image: postgres:16-alpine
+    image: postgres:19.0-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
     environment:
       POSTGRES_DB: app_test
       POSTGRES_USER: app
       POSTGRES_PASSWORD: runtime-check-only
     tmpfs:
-      - /var/lib/postgresql/data
+      - /var/lib/postgresql
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "app", "-d", "app_test"]
       interval: 2s

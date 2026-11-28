@@ -6,6 +6,19 @@ use Symfony;
 
 final class FirewallTest extends ApiTestCase
 {
+    public function testMissingAndInvalidBearerTokensReturnJsonProblem(): void
+    {
+        foreach ([null, 'invalid-token'] as $token) {
+            $problem = $this->request('GET', '/api/user/current', 401, token: $token);
+            self::assertSame('application/problem+json', $this->responseHeaders['content-type']);
+            self::assertSame('Bearer', $this->responseHeaders['www-authenticate']);
+            self::assertStringContainsString('no-store', $this->responseHeaders['cache-control']);
+            self::assertSame(401, $problem['status']);
+            self::assertSame('Unauthorized', $problem['title']);
+            self::assertSame('Authentication is required.', $problem['detail']);
+        }
+    }
+
     public function testPublicAndProtectedRoutes(): void
     {
         // Check hypothetical new routes too: they must be protected without a provider guard.

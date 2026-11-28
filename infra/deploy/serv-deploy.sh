@@ -56,6 +56,20 @@ trap 'exit 143' TERM
 
 # Export tracked sources only. Server dotenv files and credentials never enter the build.
 git --git-dir="$repo" archive "$sha" | tar -x -C "$build_dir"
+# A database major upgrade is an explicit maintenance operation, never an image-only rollout.
+target_major=$(python3 - "$build_dir/compose.yaml" <<'PY'
+import pathlib, re, sys
+images = re.findall(r'^\s+image: postgres:(\d+)\.[^\s]+$', pathlib.Path(sys.argv[1]).read_text(), re.M)
+if len(images) != 1:
+    raise SystemExit('Expected one explicit PostgreSQL image in the target checkout')
+print(images[0])
+PY
+)
+running_major=$(docker exec myhealth-database-1 postgres --version | python3 -c 'import re,sys; print(re.search(r"PostgreSQL\) (\d+)\.", sys.stdin.read())[1])')
+if [ "$running_major" != "$target_major" ]; then
+  echo "PostgreSQL major mismatch ($running_major -> $target_major). Complete docs/postgres19.md before deploying PHP." >&2
+  exit 1
+fi
 docker build --pull --target frankenphp_prod --tag "$MYHEALTH_PHP_IMAGE" "$build_dir"
 
 echo 'Back up the database and preserve the running image'
@@ -63,7 +77,7 @@ mkdir -p "$backups"
 chmod 700 "$backups"
 dump="$backups/$(date -u +%Y%m%dT%H%M%SZ)-${sha:0:8}.dump"
 dump_tmp="$dump.tmp"
-docker exec myhealth-database-1 sh -ec 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' >"$dump_tmp"
+docker exec myhealth-database-1 sh -ec 'exec pg_dump -U myhealth_admin -d "$POSTGRES_DB" -Fc' >"$dump_tmp"
 test -s "$dump_tmp"
 mv "$dump_tmp" "$dump"
 dump_tmp=
