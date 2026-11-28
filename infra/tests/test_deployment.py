@@ -153,6 +153,7 @@ class ReleaseFailureTests(unittest.TestCase):
         git("config", "user.name", "Deployment test")
         git("config", "user.email", "deployment@example.com")
         (work / "application").write_text("previous")
+        (work / "compose.yaml").write_text("services:\n  database:\n    image: postgres:19.0-alpine\n")
         git("add", ".")
         git("commit", "-qm", "previous release")
         self.previous = git("rev-parse", "HEAD")
@@ -180,6 +181,9 @@ mode = os.environ["FAILURE_MODE"]
 if args[0] == "build" and mode == "build":
     sys.exit(1)
 if args[:2] == ["exec", "myhealth-database-1"]:
+    if args[2:] == ["postgres", "--version"]:
+        print("postgres (PostgreSQL) " + ("16.11" if mode == "database_major" else "19.0"))
+        sys.exit(0)
     if mode == "backup":
         sys.exit(1)
     print("fixture database dump")
@@ -230,6 +234,13 @@ if "curl" in args:
                 head = subprocess.check_output(["git", "-C", str(self.prod), "rev-parse", "HEAD"], text=True).strip()
                 self.assertEqual(self.previous, head)
                 self.assertEqual([], list((self.home / "backups/myhealth/predeploy").glob("*.dump*")))
+
+    def test_database_major_mismatch_refuses_before_build_or_stopping_php(self):
+        result = self.release("database_major")
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("PostgreSQL major mismatch", result.stderr)
+        commands = self.commands()
+        self.assertFalse(any("build" in args or "stop" in args or "pg_dump" in args for args in commands))
 
     def test_migration_failure_preserves_forward_recovery_guard(self):
         result = self.release("migration")

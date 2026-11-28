@@ -32,7 +32,8 @@ and [security-update setup](https://docs.github.com/en/code-security/how-tos/sec
 | Root `compose*.yaml` files | Literal registry image tags and digests, including the test PostgreSQL image. |
 | `infra/deploy/runners.compose.yaml` | Registry-backed Forgejo runner tags/digests; the nested directory is explicitly configured. |
 | Dockerfile literal `FROM` tag and digest | Base image tag/digest updates are discoverable, including digest changes that refresh PHP patches within the pinned image variant. PHP minor upgrades still need a deliberate compatibility review. |
-| Compose image tags containing `${VARIABLE}` | Not assumed covered. For example, changing the test PostgreSQL image does not update the production `POSTGRES_VERSION` default. |
+| Production and test PostgreSQL images | Literal `postgres:19.0-alpine` tags and digests are scanned. Major updates also require the [database migration procedure](postgres19.md), storage layout and Doctrine version changes. |
+| Other Compose image tags containing `${VARIABLE}` | Not assumed covered; prefer literal reviewed tags and digests for registry images. |
 | Forgejo `uses: https://github.com/...@SHA` | Not recognized by the GitHub Actions parser, which expects `owner/repository@ref`. Adding a `github-actions` entry alone would not fix this. |
 | Docker image references inside shell scripts | Not scanned as Docker/Compose manifests. Review the tools image and shared-queue helper images separately. |
 | Local images such as `forgejo-deploy-runner:local` | Built locally; no remote release stream for Dependabot to follow. |

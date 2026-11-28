@@ -21,7 +21,9 @@ if [ ! -f "$prod/.env.production" ]; then
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
+import urllib.parse
 
 code = r'''
 require "/app/vendor/autoload.php";
@@ -37,7 +39,12 @@ database = json.loads(subprocess.check_output(["docker", "inspect", "myhealth-da
 environment = dict(item.split("=", 1) for item in database["Config"]["Env"] if "=" in item)
 for name in ["POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB"]:
     values[name] = environment[name]
-values["POSTGRES_VERSION"] = "16"
+version = subprocess.check_output(["docker", "exec", "myhealth-database-1", "postgres", "--version"], text=True)
+major = re.search(r"PostgreSQL\) (\d+)\.", version)[1]
+url = urllib.parse.urlsplit(values["DATABASE_URL"])
+query = dict(urllib.parse.parse_qsl(url.query))
+query["serverVersion"] = major
+values["DATABASE_URL"] = urllib.parse.urlunsplit(url._replace(query=urllib.parse.urlencode(query)))
 if not values.get("APP_SECRET") or values["APP_SECRET"] == "change-me":
     raise SystemExit("A real production APP_SECRET is required")
 if not all(isinstance(value, str) and "\n" not in value and "\r" not in value for value in values.values()):

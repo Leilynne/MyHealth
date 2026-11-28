@@ -9,8 +9,9 @@ PHP 8.6 requires a separate compatibility review of the migration tools and PHP 
 
 API Platform 5.0 removes the unused, abandoned `doctrine/common` dependency required by
 the 4.x components, so the normal Composer audit can pass without exceptions or ignored findings.
-The dependency refresh keeps PostgreSQL 16 in the disposable test stack; database major upgrades
-need their own compatibility and migration review.
+Production and disposable tests target PostgreSQL 19. The existing PostgreSQL 16
+production data requires the [verified maintenance procedure](docs/postgres19.md)
+before the first deployment; changing the Compose image alone does not migrate it.
 
 Run the checks in a disposable environment, independent of the development and production databases:
 

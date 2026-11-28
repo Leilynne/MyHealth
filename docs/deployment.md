@@ -87,6 +87,10 @@ The old `myhealth-deploy-read-*` API token can be revoked in Forgejo account set
 
 ## Deploy button
 
+The first PostgreSQL 19 rollout requires the [PostgreSQL 16 to 19 maintenance
+procedure](postgres19.md). The deploy button refuses a database major mismatch;
+it does not copy or upgrade a PostgreSQL data directory automatically.
+
 After the workflows reach `main`, open Forgejo **Actions → Deploy to production →
 Run workflow**. Leave SHA empty for the selected branch head, or enter a complete
 SHA from `main`. Selecting an unmerged branch is refused on the server.
