@@ -2,6 +2,7 @@
 """Prepare and verify a PostgreSQL 16 -> 19 copy, without switching production."""
 
 import argparse
+import contextlib
 import datetime
 import fcntl
 import hashlib
@@ -38,8 +39,26 @@ def pg19_environment(content):
                    for line in lines).encode()
 
 
+@contextlib.contextmanager
+def deployment_lock(inherited_fd=None):
+    path = Path.home() / ".local/state/serv-heavy.lock"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a") as expected:
+        if inherited_fd is None:
+            descriptor = os.dup(expected.fileno())
+        else:
+            actual, wanted = os.fstat(inherited_fd), os.fstat(expected.fileno())
+            if (actual.st_dev, actual.st_ino) != (wanted.st_dev, wanted.st_ino):
+                raise ValueError("Inherited descriptor must refer to the deployment lock")
+            descriptor = os.dup(inherited_fd)
+        with os.fdopen(descriptor, "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            yield lock
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lock-fd", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--source", default="myhealth-database-1")
     parser.add_argument("--target", default="myhealth-postgres19-prepared")
     parser.add_argument("--volume", default="myhealth_database_data_pg19")
@@ -104,10 +123,7 @@ def main():
                     "WHERE rolname NOT LIKE 'pg_%' ORDER BY rolname;")
         return rows, sequences, roles
 
-    lock_path = Path.home() / ".local/state/serv-heavy.lock"
-    lock_path.parent.mkdir(parents=True, exist_ok=True)
-    with lock_path.open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with deployment_lock(args.lock_fd):
         source = json.loads(run("docker", "inspect", args.source))[0]
         save("source-container.json", json.dumps(source).encode())
         if args.env_file:
@@ -157,6 +173,8 @@ def main():
                        "-d", args.database, "--format=custom", "--create")
             save("database.dump", dump)
             expected = snapshot(args.source)
+            for name, content in zip(("tables.snapshot", "sequences.snapshot", "roles.snapshot"), expected):
+                save(name, content)
             run("docker", "volume", "create", args.volume)
             env = f"POSTGRES_USER={args.bootstrap}\nPOSTGRES_DB=postgres\nPOSTGRES_PASSWORD={secrets.token_hex(32)}\n"
             save("init.env", env.encode())
@@ -183,7 +201,10 @@ def main():
             manifest = {"prepared_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                         "source": args.source, "target": args.target, "volume": args.volume,
                         "image": image, "database": args.database, "original_connection_limit": limit,
-                        "dump_sha256": hashlib.sha256(dump).hexdigest()}
+                        "dump_sha256": hashlib.sha256(dump).hexdigest(),
+                        "verification_sha256": [hashlib.sha256(part).hexdigest() for part in expected],
+                        "table_count": len(expected[0].splitlines()),
+                        "sequence_count": len(expected[1].splitlines())}
             save("prepared.json", json.dumps(manifest, indent=2).encode())
             succeeded = True
             print("Verified PostgreSQL 19 copy prepared. Source remains fenced; application remains stopped.")
