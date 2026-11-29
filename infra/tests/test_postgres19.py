@@ -36,3 +36,28 @@ class Postgres19PreparationTests(unittest.TestCase):
                 path.write_text("services:\n  database:\n    image: " + image + "\n")
                 with self.assertRaises(ValueError):
                     UPGRADE.image_from_compose(path)
+
+
+class DeploymentLockTests(unittest.TestCase):
+    def test_child_can_share_the_same_lock_without_allowing_other_owners(self):
+        import os
+        import subprocess
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as directory, patch.object(Path, "home", return_value=Path(directory)):
+            with UPGRADE.deployment_lock() as lock:
+                with UPGRADE.deployment_lock(lock.fileno()):
+                    pass
+                contender = subprocess.run(["python3", "-c",
+                    "import fcntl,sys; f=open(sys.argv[1],'a'); fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)",
+                    str(Path(directory) / ".local/state/serv-heavy.lock")], capture_output=True)
+                self.assertNotEqual(0, contender.returncode)
+            with UPGRADE.deployment_lock():
+                pass
+
+    def test_unrelated_inherited_descriptor_is_rejected(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as directory, patch.object(Path, "home", return_value=Path(directory)):
+            with tempfile.TemporaryFile() as unrelated:
+                with self.assertRaises(ValueError):
+                    with UPGRADE.deployment_lock(unrelated.fileno()):
+                        self.fail("Unrelated file must not bypass deployment admission")

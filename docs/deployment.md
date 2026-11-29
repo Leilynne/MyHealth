@@ -3,7 +3,9 @@
 The reference is Epicly Unstable on `serv`. MyHealth uses its own repository-scoped
 runners and restricted SSH key while sharing the existing rootless CI Docker daemon.
 Production remains in `~/MyHealth`, Compose project `myhealth`;
-the existing PostgreSQL 16 container, data volume and Caddy network are preserved.
+the Caddy/application networks are preserved. PostgreSQL is pinned by Compose;
+major upgrades use the explicit [database maintenance procedure](postgres19.md),
+while normal PHP deployments retain the current database container and volume.
 
 ## Checks before merge
 
