@@ -49,8 +49,10 @@ identity and ALTER SYSTEM files are installed and local administrator access is
 checked after a target restart. Additional databases or custom configuration file
 paths cause a refusal and require a separate migration plan.
 
-Cutover retains the stopped PostgreSQL 16 container under a timestamped
-`myhealth-database-pre19-*` name and tags its image. Its original volume
+Cutover retains an offline PostgreSQL 16 recovery container under a timestamped
+`myhealth-database-pre19-*` name and tags its image. The recovery container has no Compose service labels,
+no network and no restart policy: renaming a Compose-managed container alone
+does not preserve it during reconciliation. Its original volume
 `myhealth_database_data` is never removed. The verified PostgreSQL 19 volume is
 adopted by Compose, using the project's image, network and loopback-only port.
 The environment is replaced atomically with the prepared version, preserving

@@ -6,7 +6,6 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-import re
 import signal
 import subprocess
 import sys
@@ -14,6 +13,33 @@ import sys
 SPEC = importlib.util.spec_from_file_location("prepare", Path(__file__).with_name("prepare-postgres19.py"))
 PREPARE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PREPARE)
+
+
+def preserve_source(run, source, name, backup):
+    """Compose discovers renamed containers by service labels; preserve an unlabelled clone."""
+    environment = source["Config"]["Env"]
+    if any("\n" in value or "\r" in value for value in environment):
+        raise ValueError("Multiline container environment requires manual recovery preparation")
+    env_file = backup / "source-container.env"
+    env_file.write_text("\n".join(environment) + "\n")
+    os.chmod(env_file, 0o600)
+    command = ["docker", "create", "--name", name, "--restart", "no", "--network", "none",
+               "--env-file", str(env_file)]
+    for mount in source["Mounts"]:
+        if mount["Type"] != "volume":
+            raise ValueError("Source bind mounts require a separate recovery plan")
+        option = "type=volume,src=" + mount["Name"] + ",dst=" + mount["Destination"]
+        if not mount["RW"]:
+            option += ",readonly"
+        command += ["--mount", option]
+    for port, bindings in (source["HostConfig"].get("PortBindings") or {}).items():
+        for binding in bindings or []:
+            command += ["--publish", binding["HostIp"] + ":" + binding["HostPort"] + ":" + port]
+    entrypoint = source["Config"].get("Entrypoint") or []
+    if entrypoint:
+        command += ["--entrypoint", entrypoint[0]]
+    command += [source["Image"], *entrypoint[1:], *(source["Config"].get("Cmd") or [])]
+    run(*command)
 
 
 def main():
@@ -31,7 +57,7 @@ def main():
     image = PREPARE.image_from_compose(root / "compose.yaml")
     prepared = False
     exposed = False
-    renamed = False
+    removed = False
     phase = "preflight"
 
     def run(*command, data=None):
@@ -98,12 +124,14 @@ def main():
             os.chmod(app_config, 0o600)
             phase = "switching"
             record()
-            run("docker", "tag", inspect(source)["Image"], "myhealth-postgres:pre19-" + stamp)
+            source_config = json.loads((backup / "source-container.json").read_text())
+            run("docker", "tag", source_config["Image"], "myhealth-postgres:pre19-" + stamp)
+            preserve_source(run, source_config, old, backup)
             run("docker", "stop", target)
             run("docker", "rm", target)  # Retains the verified named PG19 volume.
             run("docker", "stop", source)
-            run("docker", "rename", source, old)  # Retains the PG16 container and volume.
-            renamed = True
+            run("docker", "rm", source)  # The unlabelled recovery container retains the PG16 volume.
+            removed = True
             install_env((backup / "prepared.env").read_bytes())
             compose("up", "-d", "--no-deps", "--wait", "--wait-timeout", "120", "database")
             if inspect(source)["Image"] != inspect(image)["Id"]:
@@ -129,11 +157,18 @@ def main():
             if prepared and not exposed:
                 # No new application writes could occur: the original cluster is still authoritative.
                 try:
-                    if renamed:
+                    if removed:
                         result = subprocess.run(["docker", "inspect", source], capture_output=True)
                         if result.returncode == 0:
                             run("docker", "rm", "-f", source)  # Preserve target volume for diagnosis.
                         run("docker", "rename", old, source)
+                        run("docker", "network", "disconnect", "none", source)
+                        source_config = json.loads((backup / "source-container.json").read_text())
+                        for network, settings in source_config["NetworkSettings"]["Networks"].items():
+                            command = ["docker", "network", "connect"]
+                            for alias in settings.get("Aliases") or []:
+                                command += ["--alias", alias]
+                            run(*command, network, source)
                     run("docker", "start", source)
                     for _ in range(60):
                         result = subprocess.run(["docker", "exec", source, "pg_isready", "-q"], capture_output=True)

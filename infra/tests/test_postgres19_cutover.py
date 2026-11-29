@@ -30,6 +30,10 @@ class CutoverTests(unittest.TestCase):
                 text = " ".join(command)
                 if command[0].endswith("python3") or command[0].endswith("python"):
                     backup.mkdir()
+                    (backup / "source-container.json").write_text(json.dumps({"Image": "sha256:fixture",
+                        "Config": {"Env": ["POSTGRES_DB=app"], "Entrypoint": ["docker-entrypoint.sh"], "Cmd": ["postgres"]},
+                        "Mounts": [{"Type": "volume", "Name": "source-data", "Destination": "/var/lib/postgresql/data", "RW": True}],
+                        "HostConfig": {"PortBindings": {}}, "NetworkSettings": {"Networks": {"fixture-network": {"Aliases": ["database"]}}}}))
                     (backup / "prepared.json").write_text(json.dumps({"image": prepared_image,
                         "volume": "myhealth_database_data_pg19", "original_connection_limit": -1}))
                     (backup / "production.env").write_bytes(original)
@@ -60,7 +64,8 @@ class CutoverTests(unittest.TestCase):
         journal, calls, environment = self.exercise()
         self.assertEqual("complete", journal["phase"])
         self.assertIn(b"serverVersion=19", environment)
-        self.assertTrue(any(c[:2] == ["docker", "rename"] for c in calls))
+        self.assertTrue(any(c[:2] == ["docker", "create"] and "--restart" in c and "none" in c for c in calls))
+        self.assertFalse(any("--label" in c for c in calls if c[:2] == ["docker", "create"]))
         self.assertFalse(any(c[:3] == ["docker", "volume", "rm"] for c in calls))
         self.assertTrue(any("--lock-fd" in c for c in calls))
 
@@ -70,6 +75,9 @@ class CutoverTests(unittest.TestCase):
         self.assertIn(b"serverVersion=16", environment)
         self.assertTrue(any(c == ["docker", "start", "myhealth"] for c in calls))
         self.assertFalse(journal["application_exposed"])
+        disconnect = calls.index(["docker", "network", "disconnect", "none", "myhealth-database-1"])
+        connect = next(i for i, command in enumerate(calls) if command[:3] == ["docker", "network", "connect"])
+        self.assertLess(disconnect, connect)
 
     def test_failed_application_start_does_not_restore_stale_source(self):
         journal, calls, environment = self.exercise("application")
