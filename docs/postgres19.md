@@ -55,7 +55,9 @@ no network and no restart policy: renaming a Compose-managed container alone
 does not preserve it during reconciliation. Its original volume
 `myhealth_database_data` is never removed. The verified PostgreSQL 19 volume is
 adopted by Compose, using the project's image, network and loopback-only port.
-The environment is replaced atomically with the prepared version, preserving
+Non-superuser connections to the target stay fenced while its port is exposed,
+including clients using an existing SSH tunnel. The fence is lifted only after
+the journal records that the new cluster is authoritative. The environment is replaced atomically with the prepared version, preserving
 credentials and changing `serverVersion` to 19. The previous PHP image is then
 recreated using this environment; its HTTP healthcheck must pass.
 
@@ -117,3 +119,11 @@ Private backups are on serv under
 These UTC identifiers are recovery artifacts, not source files to commit.
 The same procedure was first rehearsed with a disposable PostgreSQL 16 cluster
 containing fractional numeric/JSONB/UTF-8 data and a non-default sequence value.
+
+The subsequent normal deployment of Forgejo main
+`2fa56225a93d9ecc08765a8b5d6a7ce49b5a1bc9` completed successfully, including the
+fractional target-weight migration, Doctrine migration/schema checks and HTTP
+checks (health 200; protected documentation/current-user endpoints 401 without
+authorization). The production checkout is clean; deployment failure/schema-attempt
+markers were cleared by the normal deployment script. Infrastructure tests cover
+lock sharing, preservation outside Compose, fencing and recovery boundaries.

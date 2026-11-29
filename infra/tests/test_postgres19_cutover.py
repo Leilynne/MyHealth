@@ -27,6 +27,8 @@ class CutoverTests(unittest.TestCase):
             def fake_run(command, **kwargs):
                 command = list(command)
                 calls.append(command)
+                if (kwargs.get("input") or b"").startswith(b"ALTER DATABASE"):
+                    calls.append(["SQL", kwargs["input"].decode()])
                 text = " ".join(command)
                 if command[0].endswith("python3") or command[0].endswith("python"):
                     backup.mkdir()
@@ -68,6 +70,13 @@ class CutoverTests(unittest.TestCase):
         self.assertFalse(any("--label" in c for c in calls if c[:2] == ["docker", "create"]))
         self.assertFalse(any(c[:3] == ["docker", "volume", "rm"] for c in calls))
         self.assertTrue(any("--lock-fd" in c for c in calls))
+        fence = calls.index(["SQL", "ALTER DATABASE app CONNECTION LIMIT 0;"])
+        database = next(i for i, c in enumerate(calls) if "database" in c and "--wait-timeout" in c)
+        unfence = calls.index(["SQL", "ALTER DATABASE app CONNECTION LIMIT -1;"])
+        application = next(i for i, c in enumerate(calls) if "php" in c and "--wait-timeout" in c)
+        self.assertLess(fence, database)
+        self.assertLess(database, unfence)
+        self.assertLess(unfence, application)
 
     def test_failed_database_start_recovers_original_cluster_and_environment(self):
         journal, calls, environment = self.exercise("database")

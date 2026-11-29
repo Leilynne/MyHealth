@@ -127,6 +127,8 @@ def main():
             source_config = json.loads((backup / "source-container.json").read_text())
             run("docker", "tag", source_config["Image"], "myhealth-postgres:pre19-" + stamp)
             preserve_source(run, source_config, old, backup)
+            # Keep SSH-tunnel/application clients fenced while Compose exposes the DB port.
+            sql(target, "ALTER DATABASE app CONNECTION LIMIT 0;")
             run("docker", "stop", target)
             run("docker", "rm", target)  # Retains the verified named PG19 volume.
             run("docker", "stop", source)
@@ -143,6 +145,7 @@ def main():
             phase = "starting-application"
             exposed = True
             record()
+            sql(source, "ALTER DATABASE app CONNECTION LIMIT " + str(metadata["original_connection_limit"]) + ";")
             compose("up", "-d", "--no-deps", "--no-build", "--renew-anon-volumes",
                     "--wait", "--wait-timeout", "180", "php")
             run("docker", "exec", "myhealth", "curl", "--fail", "--silent", "--show-error",
