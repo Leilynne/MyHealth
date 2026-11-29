@@ -56,7 +56,7 @@ class UserResource
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Positive]
     #[Assert\NotNull]
-    public int $targetWeight;
+    public float $targetWeight;
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Date]
