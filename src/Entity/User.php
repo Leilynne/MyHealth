@@ -35,7 +35,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private int $height;
 
     #[ORM\Column]
-    private int $targetWeight;
+    private float $targetWeight;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
     private \DateTimeImmutable $dateOfBirth;
@@ -149,7 +149,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->height = $height;
     }
 
-    public function setTargetWeight(int $targetWeight): void
+    public function setTargetWeight(float $targetWeight): void
     {
         $this->targetWeight = $targetWeight;
     }
@@ -169,7 +169,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->height;
     }
 
-    public function getTargetWeight(): int
+    public function getTargetWeight(): float
     {
         return $this->targetWeight;
     }

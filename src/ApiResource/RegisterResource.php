@@ -48,7 +48,7 @@ class RegisterResource
     #[Groups([self::INPUT])]
     #[Assert\Positive]
     #[Assert\NotNull]
-    public int $targetWeight;
+    public float $targetWeight;
 
     #[Groups([self::INPUT])]
     #[Assert\Date]
