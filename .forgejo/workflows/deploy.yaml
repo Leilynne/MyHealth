@@ -16,7 +16,8 @@ jobs:
   deploy:
     name: Deploy · production
     runs-on: homelab-deploy
-    timeout-minutes: 100
+    # 60m host lock + 40m CI queue + 180m work + 5m cleanup.
+    timeout-minutes: 285
     steps:
       - name: Queue and roll out on serv
         shell: sh

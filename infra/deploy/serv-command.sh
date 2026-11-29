@@ -42,7 +42,7 @@ exec 8>"$serv_home/.local/state/serv-heavy.lock"
 flock -w 3600 8 || { echo 'Timed out waiting for the serv heavy-job slot' >&2; exit 1; }
 q_docker() { ci_docker "$@"; }
 q_reap_stale() {
-  local run job attempt previous project resource
+  local run job attempt previous project resource prefix
   run=$(q_docker inspect --format '{{index .Config.Labels "epicly.ci.run"}}' epicly-forgejo-ci-lock)
   job=$(q_docker inspect --format '{{index .Config.Labels "epicly.ci.job"}}' epicly-forgejo-ci-lock)
   attempt=$(q_docker inspect --format '{{index .Config.Labels "epicly.ci.attempt"}}' epicly-forgejo-ci-lock)
@@ -50,7 +50,7 @@ q_reap_stale() {
     echo 'Unknown stale lock labels; inspect the CI daemon' >&2; exit 1;
   }
   previous="$run-$job${attempt:+-attempt-$attempt}"
-  for prefix in epicly-ci everything-ci everything-client-ci; do
+  for prefix in epicly-ci myhealth-ci everything-ci everything-client-ci; do
     project="$prefix-$previous"
     if q_docker inspect "$project" >/dev/null 2>&1; then
       q_docker stop --time 5 "$project" >/dev/null 2>&1 || true
@@ -64,12 +64,15 @@ q_reap_stale() {
     while IFS= read -r resource; do q_docker network rm "$resource" >/dev/null; done < <(q_docker network ls -q --filter "label=com.docker.compose.project=$project")
     q_docker image rm "$project-php:latest" "myhealth-ci-prod:$project" >/dev/null 2>&1 || true
   done
+  q_docker rm forgejo-ci-lock >/dev/null 2>&1 || true
   q_docker rm epicly-forgejo-ci-lock >/dev/null
 }
 # shellcheck source=/dev/null
-source "$tooling/queue.sh"
+queue="$serv_home/forgejo-runner/shared-queue.sh"
+if [ ! -f "$queue" ]; then queue="$tooling/queue.sh"; fi
+source "$queue"
 ci_holder="serv-myhealth-job-$$"
-ci_docker run --detach --rm --name "$ci_holder" busybox:1.37 sleep 13200 >/dev/null
+ci_docker run --detach --rm --name "$ci_holder" busybox:1.37 sleep 13800 >/dev/null
 q_acquire "$ci_holder" 0 serv-host "" 2400 20 || {
   echo 'Timed out waiting in the shared CI queue' >&2; exit 1;
 }
