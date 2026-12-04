@@ -16,7 +16,9 @@ readonly class ExerciseSessionMapper
         $resource->exerciseId = $exerciseSession->getExercise()->getId();
         $resource->totalKcal = (int) $exerciseSession->getTotalKcal();
         $resource->exerciseName = $exerciseSession->getExercise()->getName();
-        $resource->performedAt = $exerciseSession->getPerformedAt()->format('Y-m-d H:i:s');
+        $resource->performedAt = $exerciseSession->getPerformedAt()
+            ->setTimezone(new \DateTimeZone('UTC'))
+            ->format(\DateTimeInterface::RFC3339);
 
         return $resource;
     }
