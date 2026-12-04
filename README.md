@@ -128,6 +128,18 @@ Implementation references: [Symfony access token handlers](https://symfony.com/d
 [Symfony Rate Limiter](https://symfony.com/doc/current/rate_limiter.html), and
 [RFC 9700 refresh token protection](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14).
 
+## Measurement timestamps
+
+`datetime` in heart/weight parameters and `performedAt` in exercise sessions are
+UTC RFC 3339 timestamps, for example `2026-12-04T22:58:33+00:00`. POST responses and
+collection responses use the same format. Clients must parse the offset and convert
+the instant to the device timezone before formatting both the time and the date.
+For example, this instant is `05.12.2026 03:58:33` in `Asia/Yekaterinburg`.
+
+This replaces the ambiguous `YYYY-MM-DD HH:mm:ss` response format in the existing
+fields. Clients using string splitting or a timezone-free date parser must update.
+Stored measurement values remain UTC; no database migration or extra field is needed.
+
 ## Deployment
 
 See [Forgejo CI and production deployment](docs/deployment.md) for required merge checks,

@@ -13,7 +13,9 @@ readonly class WeightParametersMapper
     {
         $resource = new WeightParametersResource();
         $resource->weight = $weightParameters->getWeight();
-        $resource->datetime = $weightParameters->getDatetime()->format('Y-m-d H:i:s');
+        $resource->datetime = $weightParameters->getDatetime()
+            ->setTimezone(new \DateTimeZone('UTC'))
+            ->format(\DateTimeInterface::RFC3339);
 
         return $resource;
     }

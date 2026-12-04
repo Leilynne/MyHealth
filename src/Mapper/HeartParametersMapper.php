@@ -16,7 +16,9 @@ readonly class HeartParametersMapper
         $resource->heartbeat = $heartParameters->getHeartBeat();
         $resource->systola = $heartParameters->getSystola();
         $resource->diastola = $heartParameters->getDiastola();
-        $resource->datetime = $heartParameters->getDatetime()->format('Y-m-d H:i:s');
+        $resource->datetime = $heartParameters->getDatetime()
+            ->setTimezone(new \DateTimeZone('UTC'))
+            ->format(\DateTimeInterface::RFC3339);
 
         return $resource;
     }
