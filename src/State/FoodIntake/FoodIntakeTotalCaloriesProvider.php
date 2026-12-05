@@ -6,9 +6,7 @@ namespace App\State\FoodIntake;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
-use App\ApiResource\Filter\PeriodFilter;
 use App\ApiResource\FoodIntakeResource;
-use App\Enum\PeriodEnum;
 use App\Repository\FoodIntakeRepository;
 use App\Security\SecurityHelperTrait;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -34,15 +32,8 @@ readonly class FoodIntakeTotalCaloriesProvider implements ProviderInterface
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): FoodIntakeResource
     {
         $user = $this->getUserStrict();
-        $periodValue = $context['filters'][PeriodFilter::NAME] ?? '';
-        $since = match (PeriodEnum::tryFrom($periodValue)) {
-            null => null,
-            PeriodEnum::Day => new \DateTimeImmutable('today'),
-            PeriodEnum::Week => new \DateTimeImmutable('-1 week'),
-            PeriodEnum::Month => new \DateTimeImmutable('-1 month'),
-        };
-
-        $foodIntakes = $this->foodIntakeRepository->findByFilters($user->getId(), $since);
+        [$from, $to] = FoodIntakeDateRange::resolve($context['filters'] ?? [], allowPeriod: true);
+        $foodIntakes = $this->foodIntakeRepository->findByFilters($user->getId(), $from, $to);
 
         $calories = 0;
 

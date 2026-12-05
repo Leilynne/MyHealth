@@ -38,18 +38,25 @@ class FoodIntakeRepository extends ServiceEntityRepository
     /**
      * @return array<int, FoodIntake>
      */
-    public function findByFilters(int $userId, ?\DateTimeImmutable $since = null): array
+    public function findByFilters(int $userId, ?\DateTimeImmutable $since = null, ?\DateTimeImmutable $until = null): array
     {
         $queryBuilder = $this->createQueryBuilder('fi')
             ->leftJoin('fi.food', 'f')
             ->select('fi', 'f')
             ->where('fi.user = :userId')
             ->setParameter('userId', $userId)
-            ->orderBy('fi.type', 'DESC');
+            ->orderBy('fi.date', 'ASC')
+            ->addOrderBy('fi.type', 'DESC')
+            ->addOrderBy('fi.id', 'ASC');
 
         if (null !== $since) {
             $queryBuilder->andWhere('fi.date >= :since')
                 ->setParameter('since', $since);
+        }
+
+        if (null !== $until) {
+            $queryBuilder->andWhere('fi.date <= :until')
+                ->setParameter('until', $until);
         }
 
         return $queryBuilder->getQuery()->getResult();

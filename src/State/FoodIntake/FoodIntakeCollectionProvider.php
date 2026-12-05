@@ -37,9 +37,9 @@ readonly class FoodIntakeCollectionProvider implements ProviderInterface
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): array
     {
         $user = $this->getUserStrict();
-        $today = new \DateTimeImmutable('today');
+        [$from, $to] = FoodIntakeDateRange::resolve($context['filters'] ?? []);
 
-        $foodIntakes = $this->foodIntakeRepository->findByFilters($user->getId(), $today);
+        $foodIntakes = $this->foodIntakeRepository->findByFilters($user->getId(), $from, $to);
 
         $output = [];
 
