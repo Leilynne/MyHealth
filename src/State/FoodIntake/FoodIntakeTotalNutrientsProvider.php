@@ -6,9 +6,7 @@ namespace App\State\FoodIntake;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
-use App\ApiResource\Filter\PeriodFilter;
 use App\ApiResource\FoodIntakeResource;
-use App\Enum\PeriodEnum;
 use App\Repository\FoodIntakeRepository;
 use App\Security\SecurityHelperTrait;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -34,27 +32,23 @@ readonly class FoodIntakeTotalNutrientsProvider implements ProviderInterface
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): FoodIntakeResource
     {
         $user = $this->getUserStrict();
-        $periodValue = $context['filters'][PeriodFilter::NAME] ?? '';
-        $since = match (PeriodEnum::tryFrom($periodValue)) {
-            null => null,
-            PeriodEnum::Day => new \DateTimeImmutable('today'),
-            PeriodEnum::Week => new \DateTimeImmutable('-1 week'),
-            PeriodEnum::Month => new \DateTimeImmutable('-1 month'),
-        };
+        [$from, $to] = FoodIntakeDateRange::resolve($context['filters'] ?? [], allowPeriod: true);
+        $foodIntakes = $this->foodIntakeRepository->findByFilters($user->getId(), $from, $to);
 
-        $foodIntakes = $this->foodIntakeRepository->findByFilters($user->getId(), $since);
-
+        $calories = 0.0;
         $fats = 0.0;
         $carbohydrates = 0.0;
         $proteins = 0.0;
 
         foreach ($foodIntakes as $foodIntake) {
+            $calories += $foodIntake->getFood()->getCalories() * $foodIntake->getAmount() / 100;
             $fats += $foodIntake->getFood()->getFats() * $foodIntake->getAmount() / 100;
             $carbohydrates += $foodIntake->getFood()->getCarbohydrates() * $foodIntake->getAmount() / 100;
             $proteins += $foodIntake->getFood()->getProteins() * $foodIntake->getAmount() / 100;
         }
 
         $resource = new FoodIntakeResource();
+        $resource->totalCalories = (int) $calories;
         $resource->totalFats = $fats;
         $resource->totalCarbohydrates = $carbohydrates;
         $resource->totalProteins = $proteins;

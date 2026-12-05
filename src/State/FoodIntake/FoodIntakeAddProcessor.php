@@ -41,7 +41,7 @@ readonly class FoodIntakeAddProcessor implements ProcessorInterface
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): FoodIntakeResource
     {
         $user = $this->getUserStrict();
-        $date = new \DateTimeImmutable();
+        $date = null === $data->date ? new \DateTimeImmutable('today') : FoodIntakeDateRange::parse($data->date);
 
         $food = $this->foodRepository->getByIdAndUserId($data->foodId, $user->getId());
 

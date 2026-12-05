@@ -31,17 +31,25 @@ use Symfony\Component\Validator\Constraints as Assert;
             paginationEnabled: false,
             normalizationContext: ['groups' => [self::OUTPUT]],
             provider: FoodIntakeCollectionProvider::class,
+            parameters: [
+                'date' => new QueryParameter(description: 'Calendar day, YYYY-MM-DD. Defaults to today.', schema: ['type' => 'string', 'format' => 'date']),
+                'dateFrom' => new QueryParameter(description: 'Inclusive first day, YYYY-MM-DD. Requires dateTo.', schema: ['type' => 'string', 'format' => 'date']),
+                'dateTo' => new QueryParameter(description: 'Inclusive last day, YYYY-MM-DD. Requires dateFrom.', schema: ['type' => 'string', 'format' => 'date']),
+            ],
         ),
         new Delete(
             uriTemplate: '/food-intake',
+            read: false,
             processor: FoodIntakeDeleteByTypeProcessor::class,
             parameters: [
                 FoodIntakeFilter::NAME => new QueryParameter(filter: FoodIntakeFilter::class, required: true),
+                'date' => new QueryParameter(description: 'Day to clear, YYYY-MM-DD. Defaults to today.', schema: ['type' => 'string', 'format' => 'date']),
             ],
         ),
         new Delete(
             uriTemplate: '/food-intake/{id}',
             requirements: ['id' => '\d+'],
+            read: false,
             processor: FoodIntakeDeleteProcessor::class,
         ),
         new Post(
@@ -55,7 +63,10 @@ use Symfony\Component\Validator\Constraints as Assert;
             normalizationContext: ['groups' => [self::TOTAL_CALORIES]],
             provider: FoodIntakeTotalCaloriesProvider::class,
             parameters: [
-                PeriodFilter::NAME => new QueryParameter(filter: PeriodFilter::class, required: true),
+                PeriodFilter::NAME => new QueryParameter(filter: PeriodFilter::class),
+                'date' => new QueryParameter(description: 'Calendar day, YYYY-MM-DD. Defaults to today.', schema: ['type' => 'string', 'format' => 'date']),
+                'dateFrom' => new QueryParameter(description: 'Inclusive first day, YYYY-MM-DD. Requires dateTo.', schema: ['type' => 'string', 'format' => 'date']),
+                'dateTo' => new QueryParameter(description: 'Inclusive last day, YYYY-MM-DD. Requires dateFrom.', schema: ['type' => 'string', 'format' => 'date']),
             ],
         ),
         new Get(
@@ -63,7 +74,10 @@ use Symfony\Component\Validator\Constraints as Assert;
             normalizationContext: ['groups' => [self::TOTAL_NUTRIENTS]],
             provider: FoodIntakeTotalNutrientsProvider::class,
             parameters: [
-                PeriodFilter::NAME => new QueryParameter(filter: PeriodFilter::class, required: true),
+                PeriodFilter::NAME => new QueryParameter(filter: PeriodFilter::class),
+                'date' => new QueryParameter(description: 'Calendar day, YYYY-MM-DD. Defaults to today.', schema: ['type' => 'string', 'format' => 'date']),
+                'dateFrom' => new QueryParameter(description: 'Inclusive first day, YYYY-MM-DD. Requires dateTo.', schema: ['type' => 'string', 'format' => 'date']),
+                'dateTo' => new QueryParameter(description: 'Inclusive last day, YYYY-MM-DD. Requires dateFrom.', schema: ['type' => 'string', 'format' => 'date']),
             ],
         ),
     ],
@@ -100,10 +114,12 @@ class FoodIntakeResource
     #[Groups([self::OUTPUT])]
     public string $foodName;
 
-    #[Groups([self::OUTPUT])]
-    public string $date;
+    #[Groups([self::OUTPUT, self::INPUT])]
+    #[Assert\Date]
+    #[Assert\NotBlank(allowNull: true)]
+    public ?string $date = null;
 
-    #[Groups([self::TOTAL_CALORIES])]
+    #[Groups([self::TOTAL_CALORIES, self::TOTAL_NUTRIENTS])]
     public int $totalCalories;
 
     #[Groups([self::TOTAL_NUTRIENTS])]
