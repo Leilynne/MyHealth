@@ -17,6 +17,8 @@ readonly class MedicationScheduleMapper
         $resource->medicineId = $medicationSchedule->getMedicine()->getId();
         $resource->medicineName = $medicationSchedule->getMedicine()->getName();
 
+        $resource->medicineDescription = $medicationSchedule->getMedicine()->getDescription() ?? '';
+
         return $resource;
     }
 }

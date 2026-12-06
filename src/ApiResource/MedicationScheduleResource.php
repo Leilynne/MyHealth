@@ -57,4 +57,7 @@ class MedicationScheduleResource
 
     #[Groups([self::OUTPUT])]
     public string $medicineName;
+
+    #[Groups([self::OUTPUT])]
+    public string $medicineDescription;
 }
