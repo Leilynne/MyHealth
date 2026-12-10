@@ -65,7 +65,7 @@ final class CollectionTest extends ApiTestCase
         self::assertNotSame(0.0, fmod((float) $storedWeights['member'][0]['weight'], 1), 'Fractional weights must survive database hydration');
         $filteredFoods = $this->request('GET', '/api/food?name=Fractional', 200, token: $this->token);
         self::assertSame(4, $filteredFoods['totalItems'], 'Name filters must apply before pagination');
-        foreach (['weight-parameters', 'heart-parameters', 'food', 'exercise', 'exercise-session', 'medication-schedule'] as $path) {
+        foreach (['weight-parameters', 'heart-parameters', 'food', 'exercise', 'exercise-session', 'medication-schedule', 'food-intake'] as $path) {
             $isolated = $this->request('GET', '/api/'.$path, 200, token: $this->second['token']);
             self::assertTrue(0 === $isolated['totalItems'] && [] === $isolated['member'], $path.': counts and pages must be isolated between users');
         }
@@ -78,11 +78,32 @@ final class CollectionTest extends ApiTestCase
         $this->connection->executeStatement('UPDATE exercise_session SET performed_at = CURRENT_TIMESTAMP WHERE user_id = ?', [$userId]);
         $exerciseTotals = $this->request('GET', '/api/exercise-session/today-total', 200, token: $this->token);
         self::assertSame((int) (array_sum(range(1, 105)) * 2), $exerciseTotals['totalTodayKcal'], 'Daily totals must not be limited to one page');
+        $nutrients = $this->request('GET', '/api/food-intake/nutrients', 200, token: $this->token);
+        $amount = array_sum(range(100, 204));
+        self::assertSame((int) ($amount * 2 / 100), $nutrients['totalCalories']);
+        self::assertEqualsWithDelta($amount * 0.5 / 100, $nutrients['totalProteins'], 0.00001);
+        $calories = $this->request('GET', '/api/food-intake/total-calories', 200, token: $this->token);
+        self::assertSame($nutrients['totalCalories'], $calories['totalCalories']);
+    }
+
+    public function testExerciseTotalsRetainFractionsUntilTheFinalSum(): void
+    {
+        $this->authenticateUsers();
+        $exercise = $this->request('POST', '/api/exercise', 201, [
+            'name' => 'Fractional calories', 'description' => '20 kcal per hour', 'kcalPerHour' => 20,
+        ], $this->token);
+        for ($i = 0; $i < 3; ++$i) {
+            $this->request('POST', '/api/exercise-session', 201, ['exerciseId' => $exercise['id'], 'duration' => 1], $this->token);
+        }
+        $totals = $this->request('GET', '/api/exercise-session/today-total', 200, token: $this->token);
+        self::assertSame(1, $totals['totalTodayKcal']);
+        $other = $this->request('GET', '/api/exercise-session/today-total', 200, token: $this->second['token']);
+        self::assertSame(0, $other['totalTodayKcal']);
     }
 
     public static function collections(): iterable
     {
-        foreach (['weight-parameters', 'heart-parameters', 'food', 'exercise', 'exercise-session', 'medicine', 'medication-schedule'] as $path) {
+        foreach (['weight-parameters', 'heart-parameters', 'food', 'exercise', 'exercise-session', 'medicine', 'medication-schedule', 'food-intake', 'brand', 'category'] as $path) {
             yield $path => [$path];
         }
     }
@@ -108,6 +129,9 @@ final class CollectionTest extends ApiTestCase
         $exerciseId = $this->connection->fetchOne('INSERT INTO exercise (name, description, kcal_per_hour, system, user_id) VALUES (?, ?, ?, ?, ?) RETURNING id', ['Smoke exercise', 'Smoke', 120, 'false', $userId]);
         $medicineId = $this->connection->fetchOne('INSERT INTO medicine (name, dose, description) VALUES (?, ?, ?) RETURNING id', ['Smoke medicine', 1, 'Smoke']);
         for ($i = 0; $i < 105; ++$i) {
+            $this->connection->insert('brand', ['name' => 'Paged brand']);
+            $this->connection->insert('category', ['name' => 'Paged category']);
+            $this->connection->insert('food_intake', ['food_id' => $food['id'], 'amount' => 100 + $i, 'type' => 'breakfast', 'date' => date('Y-m-d'), 'user_id' => $userId]);
             $this->connection->insert('weight_parameters', ['real_weight' => 70 + $i / 10, 'date' => '2020-01-01 00:00:00', 'user_id' => $userId]);
             $this->connection->insert('heart_parameters', ['arm' => 'left', 'heart_beat' => 60 + $i, 'systola' => 120, 'diastola' => 80, 'date' => '2020-01-01 00:00:00', 'user_id' => $userId]);
             $this->connection->insert('food', ['name' => 'Paged food', 'description' => 'Smoke', 'proteins' => 0.5, 'fats' => 0, 'carbohydrates' => 0, 'calories' => 2, 'system' => 'false', 'brand_id' => $brandId, 'category_id' => $categoryId, 'user_id' => $userId]);

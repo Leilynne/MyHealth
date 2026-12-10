@@ -8,6 +8,7 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use App\ApiResource\Filter\PeriodFilter;
 use App\State\ExerciseSession\ExerciseSessionAddProcessor;
 use App\State\ExerciseSession\ExerciseSessionCollectionProvider;
@@ -26,6 +27,10 @@ use Symfony\Component\Validator\Constraints as Assert;
                 PeriodFilter::class,
             ],
             provider: ExerciseSessionCollectionProvider::class,
+            parameters: [
+                'datetimeFrom' => new QueryParameter(description: 'Inclusive first instant, RFC3339 with timezone.', schema: ['type' => 'string', 'format' => 'date-time']),
+                'datetimeTo' => new QueryParameter(description: 'Exclusive last instant, RFC3339 with timezone. Requires datetimeFrom.', schema: ['type' => 'string', 'format' => 'date-time']),
+            ],
         ),
         new Get(
             uriTemplate: '/today-total',
@@ -52,11 +57,13 @@ class ExerciseSessionResource
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(2147483647)]
     #[Assert\NotNull]
     public int $exerciseId;
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(2147483647)]
     #[Assert\NotNull]
     public int $duration;
 

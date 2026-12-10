@@ -7,13 +7,12 @@ namespace App\State\HeartParameters;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\Pagination\PaginatorInterface;
 use ApiPlatform\State\ProviderInterface;
-use App\ApiResource\Filter\PeriodFilter;
 use App\ApiResource\HeartParametersResource;
-use App\Enum\PeriodEnum;
 use App\Mapper\HeartParametersMapper;
 use App\Repository\HeartParametersRepository;
 use App\Security\SecurityHelperTrait;
 use App\State\CollectionPaginator;
+use App\State\MeasurementDateRange;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
@@ -40,16 +39,10 @@ readonly class HeartParametersCollectionProvider implements ProviderInterface
     {
         $user = $this->getUserStrict();
 
-        $periodValue = $context['filters'][PeriodFilter::NAME] ?? '';
-        $since = match (PeriodEnum::tryFrom($periodValue)) {
-            null => null,
-            PeriodEnum::Day => new \DateTimeImmutable('-1 day'),
-            PeriodEnum::Week => new \DateTimeImmutable('-1 week'),
-            PeriodEnum::Month => new \DateTimeImmutable('-1 month'),
-        };
+        [$since, $until] = MeasurementDateRange::resolve($context['filters'] ?? []);
 
         return $this->collectionPaginator->paginate(
-            $this->heartParametersRepository->createFilteredQueryBuilder($user->getId(), $since),
+            $this->heartParametersRepository->createFilteredQueryBuilder($user->getId(), $since, $until),
             $operation,
             $context,
             $this->heartParametersMapper->mapEntityToResource(...),

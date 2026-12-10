@@ -12,6 +12,7 @@ readonly class WeightParametersMapper
     public function mapEntityToResource(WeightParameters $weightParameters): WeightParametersResource
     {
         $resource = new WeightParametersResource();
+        $resource->id = $weightParameters->getId();
         $resource->weight = $weightParameters->getWeight();
         $resource->datetime = $weightParameters->getDatetime()
             ->setTimezone(new \DateTimeZone('UTC'))

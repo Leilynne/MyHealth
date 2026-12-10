@@ -50,6 +50,7 @@ class UserResource
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(2147483647)]
     #[Assert\NotNull]
     public int $height;
 
