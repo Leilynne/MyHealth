@@ -52,6 +52,7 @@ class MedicationScheduleResource
 
     #[Groups([self::INPUT, self::OUTPUT])]
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(2147483647)]
     #[Assert\NotNull]
     public int $medicineId;
 
