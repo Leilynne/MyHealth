@@ -8,12 +8,11 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\Pagination\PaginatorInterface;
 use ApiPlatform\State\ProviderInterface;
 use App\ApiResource\ExerciseSessionResource;
-use App\ApiResource\Filter\PeriodFilter;
-use App\Enum\PeriodEnum;
 use App\Mapper\ExerciseSessionMapper;
 use App\Repository\ExerciseSessionRepository;
 use App\Security\SecurityHelperTrait;
 use App\State\CollectionPaginator;
+use App\State\MeasurementDateRange;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
@@ -40,17 +39,10 @@ readonly class ExerciseSessionCollectionProvider implements ProviderInterface
     {
         $user = $this->getUserStrict();
 
-        $periodFilter = $context['filters'][PeriodFilter::NAME] ?? '';
-
-        $since = match (PeriodEnum::tryFrom($periodFilter)) {
-            null => null,
-            PeriodEnum::Day => new \DateTimeImmutable('today'),
-            PeriodEnum::Week => new \DateTimeImmutable('-1 week'),
-            PeriodEnum::Month => new \DateTimeImmutable('-1 month'),
-        };
+        [$since, $until] = MeasurementDateRange::resolve($context['filters'] ?? [], calendarDay: true);
 
         return $this->collectionPaginator->paginate(
-            $this->exerciseSessionRepository->createFilteredQueryBuilder($user->getId(), $since),
+            $this->exerciseSessionRepository->createFilteredQueryBuilder($user->getId(), $since, $until),
             $operation,
             $context,
             $this->exerciseSessionMapper->mapEntityToResource(...),

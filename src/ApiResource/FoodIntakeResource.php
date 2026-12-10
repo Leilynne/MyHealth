@@ -28,7 +28,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     operations: [
         new GetCollection(
             uriTemplate: '/food-intake',
-            paginationEnabled: false,
+            paginationEnabled: true,
             normalizationContext: ['groups' => [self::OUTPUT]],
             provider: FoodIntakeCollectionProvider::class,
             parameters: [
@@ -103,11 +103,13 @@ class FoodIntakeResource
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(2147483647)]
     #[Assert\NotNull]
     public int $foodId;
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(2147483647)]
     #[Assert\NotNull]
     public int $amount;
 

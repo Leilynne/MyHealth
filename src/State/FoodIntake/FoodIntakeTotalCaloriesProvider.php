@@ -33,16 +33,10 @@ readonly class FoodIntakeTotalCaloriesProvider implements ProviderInterface
     {
         $user = $this->getUserStrict();
         [$from, $to] = FoodIntakeDateRange::resolve($context['filters'] ?? [], allowPeriod: true);
-        $foodIntakes = $this->foodIntakeRepository->findByFilters($user->getId(), $from, $to);
-
-        $calories = 0;
-
-        foreach ($foodIntakes as $foodIntake) {
-            $calories += $foodIntake->getFood()->getCalories() * $foodIntake->getAmount() / 100;
-        }
+        $totals = $this->foodIntakeRepository->totals($user->getId(), $from, $to);
 
         $resource = new FoodIntakeResource();
-        $resource->totalCalories = (int) $calories;
+        $resource->totalCalories = (int) $totals['calories'];
 
         return $resource;
     }

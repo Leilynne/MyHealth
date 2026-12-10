@@ -42,6 +42,7 @@ class RegisterResource
 
     #[Groups([self::INPUT])]
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(2147483647)]
     #[Assert\NotNull]
     public int $height;
 
