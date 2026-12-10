@@ -23,15 +23,15 @@ class ExerciseSessionRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
-    /**
-     * @return array<int, ExerciseSession>
-     */
-    public function findByFilters(int $userId, ?\DateTimeImmutable $since = null): array
+    public function totalKcalSince(int $userId, \DateTimeImmutable $since): float
     {
-        return $this->createFilteredQueryBuilder($userId, $since)->getQuery()->getResult();
+        return (float) $this->createFilteredQueryBuilder($userId, $since)
+            ->select('COALESCE(SUM(e.kcalPerHour * (es.duration / 60.0)), 0)')
+            ->resetDQLPart('orderBy')
+            ->getQuery()->getSingleScalarResult();
     }
 
-    public function createFilteredQueryBuilder(int $userId, ?\DateTimeImmutable $since = null): QueryBuilder
+    public function createFilteredQueryBuilder(int $userId, ?\DateTimeImmutable $since = null, ?\DateTimeImmutable $until = null): QueryBuilder
     {
         $queryBuilder = $this->createQueryBuilder('es')
             ->leftJoin('es.exercise', 'e')
@@ -43,6 +43,11 @@ class ExerciseSessionRepository extends ServiceEntityRepository
         if (null !== $since) {
             $queryBuilder->andWhere('es.performedAt >= :since')
                 ->setParameter('since', $since);
+        }
+
+        if (null !== $until) {
+            $queryBuilder->andWhere('es.performedAt < :until')
+                ->setParameter('until', $until);
         }
 
         $queryBuilder->orderBy('es.performedAt', 'DESC');

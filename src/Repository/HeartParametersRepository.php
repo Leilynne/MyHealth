@@ -6,6 +6,7 @@ use App\Entity\HeartParameters;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * @extends ServiceEntityRepository<HeartParameters>
@@ -23,7 +24,18 @@ class HeartParametersRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
-    public function createFilteredQueryBuilder(int $userId, ?\DateTimeImmutable $since = null): QueryBuilder
+    public function findByIdAndUserId(int $id, int $userId): HeartParameters
+    {
+        return $this->findOneBy(['id' => $id, 'user' => $userId]) ?? throw new NotFoundHttpException();
+    }
+
+    public function remove(HeartParameters $measurement): void
+    {
+        $this->getEntityManager()->remove($measurement);
+        $this->getEntityManager()->flush();
+    }
+
+    public function createFilteredQueryBuilder(int $userId, ?\DateTimeImmutable $since = null, ?\DateTimeImmutable $until = null): QueryBuilder
     {
         $queryBuilder = $this->createQueryBuilder('hp')
             ->where('hp.user = :userId')
@@ -33,6 +45,11 @@ class HeartParametersRepository extends ServiceEntityRepository
         if (null !== $since) {
             $queryBuilder->andWhere('hp.date >= :since')
                 ->setParameter('since', $since);
+        }
+
+        if (null !== $until) {
+            $queryBuilder->andWhere('hp.date < :until')
+                ->setParameter('until', $until);
         }
 
         return $queryBuilder->addOrderBy('hp.id', 'DESC');

@@ -79,16 +79,19 @@ class FoodResource
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(2147483647)]
     #[Assert\NotNull]
     public int $calories;
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(2147483647)]
     #[Assert\NotNull]
     public int $brandId;
 
     #[Groups([self::OUTPUT, self::INPUT])]
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(2147483647)]
     #[Assert\NotNull]
     public int $categoryId;
 

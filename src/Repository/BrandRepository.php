@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Brand;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -16,14 +17,10 @@ class BrandRepository extends ServiceEntityRepository
         parent::__construct($registry, Brand::class);
     }
 
-    /**
-     * @return Brand[]
-     */
-    public function findAllBrands(): array
+    public function createOrderedQueryBuilder(): QueryBuilder
     {
         return $this->createQueryBuilder('b')
             ->orderBy('b.name', 'ASC')
-            ->getQuery()
-            ->getResult();
+            ->addOrderBy('b.id', 'ASC');
     }
 }

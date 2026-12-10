@@ -5,38 +5,36 @@ declare(strict_types=1);
 namespace App\State;
 
 use ApiPlatform\Metadata\Operation;
+use ApiPlatform\State\Pagination\PaginatorInterface;
 use ApiPlatform\State\ProviderInterface;
 use App\ApiResource\BrandResource;
+use App\Entity\Brand;
 use App\Repository\BrandRepository;
 
 /**
- * @implements ProviderInterface<BrandResource[]>
+ * @implements ProviderInterface<BrandResource>
  */
 readonly class BrandCollectionProvider implements ProviderInterface
 {
     public function __construct(
         private BrandRepository $brandRepository,
+        private CollectionPaginator $collectionPaginator,
     ) {
     }
 
-    /**'
-     * @return BrandResource[]
-     */
-    public function provide(Operation $operation, array $uriVariables = [], array $context = []): array
+    public function provide(Operation $operation, array $uriVariables = [], array $context = []): PaginatorInterface
     {
-        $brands = $this->brandRepository->findAllBrands();
+        return $this->collectionPaginator->paginate(
+            $this->brandRepository->createOrderedQueryBuilder(),
+            $operation,
+            $context,
+            static function (Brand $entity): BrandResource {
+                $resource = new BrandResource();
+                $resource->id = $entity->getId();
+                $resource->name = $entity->getName();
 
-        $output = [];
-
-        foreach ($brands as $brand) {
-            $resource = new BrandResource();
-
-            $resource->id = $brand->getId();
-            $resource->name = $brand->getName();
-
-            $output[] = $resource;
-        }
-
-        return $output;
+                return $resource;
+            },
+        );
     }
 }

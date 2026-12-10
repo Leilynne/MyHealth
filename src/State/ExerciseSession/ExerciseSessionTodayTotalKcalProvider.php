@@ -32,13 +32,7 @@ readonly class ExerciseSessionTodayTotalKcalProvider implements ProviderInterfac
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): ExerciseSessionResource
     {
         $user = $this->getUserStrict();
-        $exerciseSessions = $this->exerciseSessionRepository->findByFilters($user->getId(), new \DateTimeImmutable('today'));
-
-        $todayKcal = 0;
-
-        foreach ($exerciseSessions as $exerciseSession) {
-            $todayKcal += $exerciseSession->getTotalKcal();
-        }
+        $todayKcal = $this->exerciseSessionRepository->totalKcalSince($user->getId(), new \DateTimeImmutable('today'));
 
         $output = new ExerciseSessionResource();
         $output->totalTodayKcal = (int) $todayKcal;

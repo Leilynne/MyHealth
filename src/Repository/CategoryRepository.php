@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Category;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -16,14 +17,10 @@ class CategoryRepository extends ServiceEntityRepository
         parent::__construct($registry, Category::class);
     }
 
-    /**
-     * @return Category[]
-     */
-    public function findAllCategories(): array
+    public function createOrderedQueryBuilder(): QueryBuilder
     {
         return $this->createQueryBuilder('c')
             ->orderBy('c.name', 'ASC')
-            ->getQuery()
-            ->getResult();
+            ->addOrderBy('c.id', 'ASC');
     }
 }
