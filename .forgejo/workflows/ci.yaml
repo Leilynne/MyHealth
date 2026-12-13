@@ -10,14 +10,14 @@ concurrency:
 
 # Queue wait is included in each heavy job budget.
 env:
-  CI_LOCK_WAIT_SECONDS: "2400"
+  CI_LOCK_WAIT_SECONDS: "28800"
 
 jobs:
   quality:
     name: PHP · Quality, migrations & runtime
     runs-on: homelab-bootstrap
-    # 40m shared queue + 45m checks + 5m setup/cleanup.
-    timeout-minutes: 90
+    # 480m shared queue + 45m checks + 5m setup/cleanup.
+    timeout-minutes: 530
     steps:
       - uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
