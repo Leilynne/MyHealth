@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Repository\WatchHeartSampleRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: WatchHeartSampleRepository::class)]
 #[ORM\Index(name: 'IDX_5143C2176B2E2D7B', columns: ['record_id'])]
 #[ORM\Index(name: 'IDX_5143C217A76ED395', columns: ['user_id'])]
 #[ORM\UniqueConstraint(name: 'watch_heart_sample_position', columns: ['record_id', 'position'])]

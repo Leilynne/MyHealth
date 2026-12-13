@@ -147,4 +147,50 @@ final class WatchHeartTest extends ApiTestCase
         }
         self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM watch_heart_record'));
     }
+
+    public function testReplacementRollbackRetryAndTombstoneMetadata(): void
+    {
+        $this->authenticateUsers();
+        $first = $this->record('a-first');
+        $last = $this->record('z-last');
+        $this->request('POST', '/api/watch-heart/import', 200, $this->batch([$first, $last]), $this->token);
+
+        $replacement = $this->record('a-first', 2);
+        $replacement['device']['model'] = 'Replacement device';
+        $replacement['samples'] = [['timeMs' => self::START + 1000, 'bpm' => 95]];
+        $conflict = $last;
+        $conflict['samples'][0]['bpm'] = 61;
+        $this->request('POST', '/api/watch-heart/import', 409, $this->batch([$replacement, $conflict]), $this->token);
+        self::assertSame(4, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM watch_heart_sample'));
+        self::assertSame(1, (int) $this->connection->fetchOne("SELECT sequence FROM watch_heart_record WHERE external_id = 'a-first'"));
+        self::assertSame('Charge 6', $this->connection->fetchOne("SELECT device->>'model' FROM watch_heart_record WHERE external_id = 'a-first'"));
+
+        $result = $this->request('POST', '/api/watch-heart/import', 200, $this->batch([$replacement]), $this->token);
+        self::assertSame(1, $result['applied']);
+        self::assertSame(2, (int) $this->connection->fetchOne("SELECT sequence FROM watch_heart_record WHERE external_id = 'a-first'"));
+        self::assertSame('Replacement device', $this->connection->fetchOne("SELECT device->>'model' FROM watch_heart_record WHERE external_id = 'a-first'"));
+
+        $deleted = ['recordId' => 'a-first', 'sequence' => 3, 'sourcePackage' => $first['sourcePackage'], 'deleted' => true];
+        $this->request('POST', '/api/watch-heart/import', 200, $this->batch([$deleted]), $this->token);
+        $metadata = $this->connection->fetchAssociative("SELECT start_ms, end_ms, modified_ms, device FROM watch_heart_record WHERE external_id = 'a-first'");
+        self::assertSame(['start_ms' => null, 'end_ms' => null, 'modified_ms' => null, 'device' => null], $metadata);
+        self::assertSame(2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM watch_heart_sample'));
+        self::assertSame(0, $this->request('POST', '/api/watch-heart/import', 200, $this->batch([$replacement]), $this->token)['applied']);
+    }
+
+    public function testMaximumSampleBatchCanBeImportedAndReplayed(): void
+    {
+        $this->authenticateUsers();
+        $record = $this->record();
+        $record['samples'] = [];
+        for ($i = 0; $i < 5000; ++$i) {
+            $record['samples'][] = ['timeMs' => self::START + $i, 'bpm' => 72];
+        }
+        $batch = $this->batch([$record, array_replace($record, ['recordId' => 'heart-2'])]);
+        self::assertSame(2, $this->request('POST', '/api/watch-heart/import', 200, $batch, $this->token)['applied']);
+        self::assertSame(10000, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM watch_heart_sample'));
+        self::assertSame(5000, $this->summary()['totalSamples']);
+        self::assertSame(0, $this->request('POST', '/api/watch-heart/import', 200, $batch, $this->token)['applied']);
+        self::assertSame(10000, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM watch_heart_sample'));
+    }
 }
