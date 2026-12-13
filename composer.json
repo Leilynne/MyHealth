@@ -108,7 +108,7 @@
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.95.33",
         "phpunit/phpunit": "^13.5.2",
-        "rector/rector": "^2.9.3",
+        "rector/rector": "^2.9.4",
         "symfony/maker-bundle": "^1.68"
     }
 }
