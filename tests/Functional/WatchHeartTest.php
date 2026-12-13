@@ -115,4 +115,36 @@ final class WatchHeartTest extends ApiTestCase
         $this->request('POST', '/api/watch-heart/import', 413, $this->batch([$record]) + ['oversized' => str_repeat('x', 2097152)], $this->token);
         self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM watch_heart_sample'));
     }
+
+    public function testJsonClientContractAndApiPlatformDocumentation(): void
+    {
+        $this->authenticateUsers();
+        $result = $this->request('POST', '/api/watch-heart/import', 200, $this->batch([$this->record()]), $this->token, 'application/json');
+        self::assertSame(['installationId', 'acknowledged', 'applied'], array_keys($result));
+        self::assertSame(self::INSTALLATION, $result['installationId']);
+        self::assertStringContainsString('no-store', $this->responseHeaders['cache-control']);
+        $summary = $this->request('GET', '/api/watch-heart/summary?fromMs='.self::START.'&toMs='.(self::START + 60000), 200, token: $this->token, format: 'application/json');
+        self::assertSame(['fromMs', 'toMs', 'bucketMs', 'sourcePackage', 'totalSamples', 'lastSampleMs', 'points'], array_keys($summary));
+        self::assertSame(2, $summary['totalSamples']);
+        self::assertNull($summary['sourcePackage']);
+        self::assertStringContainsString('no-store', $this->responseHeaders['cache-control']);
+
+        $docs = $this->request('GET', '/api/docs.jsonopenapi', 200, token: $this->token, format: 'application/vnd.openapi+json');
+        $import = $docs['paths']['/api/watch-heart/import']['post'];
+        self::assertArrayHasKey('200', $import['responses']);
+        self::assertArrayHasKey('application/json', $import['requestBody']['content']);
+        self::assertArrayHasKey('get', $docs['paths']['/api/watch-heart/summary']);
+    }
+
+    public function testMalformedResourceFieldsAndQueryParametersAreRejected(): void
+    {
+        $this->authenticateUsers();
+        foreach ([[], ['installationId' => 123, 'records' => []], ['installationId' => self::INSTALLATION, 'records' => 'invalid']] as $body) {
+            $this->request('POST', '/api/watch-heart/import', 400, $body, $this->token);
+        }
+        foreach (['', '?fromMs[]=1&toMs=2', '?fromMs='.self::START.'&toMs='.(self::START + 1).'&maxPoints=15', '?fromMs='.self::START.'&toMs='.(self::START + 1).'&sourcePackage[]=invalid'] as $query) {
+            $this->request('GET', '/api/watch-heart/summary'.$query, 400, token: $this->token);
+        }
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM watch_heart_record'));
+    }
 }
