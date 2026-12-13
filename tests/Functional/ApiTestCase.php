@@ -66,11 +66,11 @@ abstract class ApiTestCase extends TestCase
         $this->second = $this->request('POST', '/api/register', 201, array_replace($this->profile, ['email' => 'second-'.$this->email]));
     }
 
-    protected function request(string $method, string $path, int $expectedStatus, ?array $body = null, ?string $token = null): array
+    protected function request(string $method, string $path, int $expectedStatus, ?array $body = null, ?string $token = null, string $format = 'application/ld+json'): array
     {
         $this->responseHeaders = [];
 
-        $headers = ['Accept: application/ld+json', 'Content-Type: '.('PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json')];
+        $headers = ['Accept: '.$format, 'Content-Type: '.('PATCH' === $method ? 'application/merge-patch+json' : $format)];
         if (null !== $token) {
             $headers[] = 'Authorization: Bearer '.$token;
         }
