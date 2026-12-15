@@ -54,4 +54,25 @@ class ExerciseSessionRepository extends ServiceEntityRepository
 
         return $queryBuilder->addOrderBy('es.id', 'DESC');
     }
+
+    public function findByIdAndUserId(int $id, int $userId): ExerciseSession
+    {
+        return $this->findOneBy(['id' => $id, 'user' => $userId]) ?? throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
+    }
+
+    public function activityRows(int $userId, \DateTimeImmutable $from, \DateTimeImmutable $to, ?int $limit = null): array
+    {
+        $qb = $this->createFilteredQueryBuilder($userId, $from->setTimezone(new \DateTimeZone('UTC')), $to->setTimezone(new \DateTimeZone('UTC')))
+            ->select('es.id, es.performedAt, es.duration, e.name, e.kcalPerHour')->addOrderBy('es.id', 'DESC');
+        if (null !== $limit) {
+            $qb->setMaxResults($limit);
+        }
+
+        return $qb->getQuery()->getArrayResult();
+    }
+
+    public function activityCount(int $userId, \DateTimeImmutable $from, \DateTimeImmutable $to): int
+    {
+        return (int) $this->createFilteredQueryBuilder($userId, $from->setTimezone(new \DateTimeZone('UTC')), $to->setTimezone(new \DateTimeZone('UTC')))->select('COUNT(es.id)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
+    }
 }
