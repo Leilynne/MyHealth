@@ -55,3 +55,21 @@ would let the recommendation copy diverge from the source used for deployment.
 
 Major PostgreSQL or PHP upgrades still need an explicit compatibility and migration
 review. Dependabot recommendations never trigger the production deployment button.
+
+## Review on 2026-12-13
+
+The `codex/watch-heart-rate` release branch incorporates these recommendations:
+
+- GitHub #14: the Composer minor/patch group, including API Platform 5.0.13,
+  Symfony 8.2.1 packages, PHP-CS-Fixer 3.95.33 and Rector 2.9.3.
+- GitHub #15: already covered by the package versions imported from #14;
+  no second, conflicting lock-file merge is necessary.
+- GitHub #13: PHPUnit 13 is compatible with the current PHP 8.5 platform.
+  Resolving its constraints selected PHPUnit 13.5.2. The XML configuration was
+  migrated with PHPUnit's own migration command and the API suite passes.
+- GitHub #10: FrankenPHP 1.14.1, retaining the pinned PHP 8.5 variant and digest.
+
+Composer checks, schema validation, the 43-test API suite and the dependency audit
+are checked locally. The new FrankenPHP image is also exercised independently
+of the old running test container. Recommendations are imported into Forgejo's
+release branch; merging a GitHub recommendation alone would diverge the mirror.

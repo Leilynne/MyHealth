@@ -33,25 +33,13 @@ readonly class FoodIntakeTotalNutrientsProvider implements ProviderInterface
     {
         $user = $this->getUserStrict();
         [$from, $to] = FoodIntakeDateRange::resolve($context['filters'] ?? [], allowPeriod: true);
-        $foodIntakes = $this->foodIntakeRepository->findByFilters($user->getId(), $from, $to);
-
-        $calories = 0.0;
-        $fats = 0.0;
-        $carbohydrates = 0.0;
-        $proteins = 0.0;
-
-        foreach ($foodIntakes as $foodIntake) {
-            $calories += $foodIntake->getFood()->getCalories() * $foodIntake->getAmount() / 100;
-            $fats += $foodIntake->getFood()->getFats() * $foodIntake->getAmount() / 100;
-            $carbohydrates += $foodIntake->getFood()->getCarbohydrates() * $foodIntake->getAmount() / 100;
-            $proteins += $foodIntake->getFood()->getProteins() * $foodIntake->getAmount() / 100;
-        }
+        $totals = $this->foodIntakeRepository->totals($user->getId(), $from, $to);
 
         $resource = new FoodIntakeResource();
-        $resource->totalCalories = (int) $calories;
-        $resource->totalFats = $fats;
-        $resource->totalCarbohydrates = $carbohydrates;
-        $resource->totalProteins = $proteins;
+        $resource->totalCalories = (int) $totals['calories'];
+        $resource->totalFats = $totals['fats'];
+        $resource->totalCarbohydrates = $totals['carbohydrates'];
+        $resource->totalProteins = $totals['proteins'];
 
         return $resource;
     }

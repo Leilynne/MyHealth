@@ -14,7 +14,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
     operations: [
         new GetCollection(
             uriTemplate: '/category',
-            paginationEnabled: false,
+            paginationEnabled: true,
             normalizationContext: ['groups' => [self::OUTPUT]],
             provider: CategoryCollectionProvider::class,
         ),

@@ -6,6 +6,7 @@ use App\Entity\WeightParameters;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * @extends ServiceEntityRepository<WeightParameters>
@@ -23,7 +24,18 @@ class WeightParametersRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
-    public function createFilteredQueryBuilder(int $userId, ?\DateTimeImmutable $since = null): QueryBuilder
+    public function findByIdAndUserId(int $id, int $userId): WeightParameters
+    {
+        return $this->findOneBy(['id' => $id, 'user' => $userId]) ?? throw new NotFoundHttpException();
+    }
+
+    public function remove(WeightParameters $measurement): void
+    {
+        $this->getEntityManager()->remove($measurement);
+        $this->getEntityManager()->flush();
+    }
+
+    public function createFilteredQueryBuilder(int $userId, ?\DateTimeImmutable $since = null, ?\DateTimeImmutable $until = null): QueryBuilder
     {
         $queryBuilder = $this->createQueryBuilder('wp')
             ->where('wp.user = :userId')
@@ -33,6 +45,11 @@ class WeightParametersRepository extends ServiceEntityRepository
         if (null !== $since) {
             $queryBuilder->andWhere('wp.date >= :since')
                 ->setParameter('since', $since);
+        }
+
+        if (null !== $until) {
+            $queryBuilder->andWhere('wp.date < :until')
+                ->setParameter('until', $until);
         }
 
         return $queryBuilder->addOrderBy('wp.id', 'DESC');

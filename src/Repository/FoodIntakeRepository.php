@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\FoodIntake;
 use App\Enum\FoodIntakeTypeEnum;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -35,10 +36,7 @@ class FoodIntakeRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
-    /**
-     * @return array<int, FoodIntake>
-     */
-    public function findByFilters(int $userId, ?\DateTimeImmutable $since = null, ?\DateTimeImmutable $until = null): array
+    public function createFilteredQueryBuilder(int $userId, ?\DateTimeImmutable $since = null, ?\DateTimeImmutable $until = null): QueryBuilder
     {
         $queryBuilder = $this->createQueryBuilder('fi')
             ->leftJoin('fi.food', 'f')
@@ -59,7 +57,21 @@ class FoodIntakeRepository extends ServiceEntityRepository
                 ->setParameter('until', $until);
         }
 
-        return $queryBuilder->getQuery()->getResult();
+        return $queryBuilder;
+    }
+
+    /** @return array{calories: float, fats: float, carbohydrates: float, proteins: float} */
+    public function totals(int $userId, \DateTimeImmutable $since, \DateTimeImmutable $until): array
+    {
+        $result = $this->createFilteredQueryBuilder($userId, $since, $until)
+            ->select('COALESCE(SUM(f.calories * (fi.amount / 100.0)), 0) AS calories')
+            ->addSelect('COALESCE(SUM(f.fats * (fi.amount / 100.0)), 0) AS fats')
+            ->addSelect('COALESCE(SUM(f.carbohydrates * (fi.amount / 100.0)), 0) AS carbohydrates')
+            ->addSelect('COALESCE(SUM(f.proteins * (fi.amount / 100.0)), 0) AS proteins')
+            ->resetDQLPart('orderBy')
+            ->getQuery()->getSingleResult();
+
+        return array_map(floatval(...), $result);
     }
 
     public function removeByFilters(int $userId, FoodIntakeTypeEnum $foodIntakeType, \DateTimeImmutable $date): void

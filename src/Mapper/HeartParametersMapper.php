@@ -12,6 +12,7 @@ readonly class HeartParametersMapper
     public function mapEntityToResource(HeartParameters $heartParameters): HeartParametersResource
     {
         $resource = new HeartParametersResource();
+        $resource->id = $heartParameters->getId();
         $resource->arm = $heartParameters->getArm()->value;
         $resource->heartbeat = $heartParameters->getHeartBeat();
         $resource->systola = $heartParameters->getSystola();
