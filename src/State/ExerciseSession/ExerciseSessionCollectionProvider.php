@@ -24,6 +24,7 @@ readonly class ExerciseSessionCollectionProvider implements ProviderInterface
 
     public function __construct(
         private Security $security,
+        private MeasurementDateRange $dates,
         private ExerciseSessionRepository $exerciseSessionRepository,
         private ExerciseSessionMapper $exerciseSessionMapper,
         private CollectionPaginator $collectionPaginator,
@@ -39,7 +40,7 @@ readonly class ExerciseSessionCollectionProvider implements ProviderInterface
     {
         $user = $this->getUserStrict();
 
-        [$since, $until] = MeasurementDateRange::resolve($context['filters'] ?? [], calendarDay: true);
+        [$since, $until] = $this->dates->resolve($context['filters'] ?? []);
 
         return $this->collectionPaginator->paginate(
             $this->exerciseSessionRepository->createFilteredQueryBuilder($user->getId(), $since, $until),

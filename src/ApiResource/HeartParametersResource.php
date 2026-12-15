@@ -10,7 +10,6 @@ use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
-use App\ApiResource\Filter\PeriodFilter;
 use App\Enum\ArmEnum;
 use App\State\HeartParameters\HeartParametersAddProcessor;
 use App\State\HeartParameters\HeartParametersCollectionProvider;
@@ -25,9 +24,6 @@ use Symfony\Component\Validator\Constraints as Assert;
             uriTemplate: '/heart-parameters',
             paginationEnabled: true,
             normalizationContext: ['groups' => [self::OUTPUT]],
-            filters: [
-                PeriodFilter::class,
-            ],
             provider: HeartParametersCollectionProvider::class,
             parameters: [
                 'datetimeFrom' => new QueryParameter(description: 'Inclusive first instant, RFC3339 with timezone.', schema: ['type' => 'string', 'format' => 'date-time']),

@@ -68,9 +68,9 @@ final class FoodIntakeHistoryTest extends ApiTestCase
         foreach (['totalCalories', 'totalProteins', 'totalFats', 'totalCarbohydrates'] as $field) {
             self::assertEquals(0, $empty[$field]);
         }
-        foreach (['', '?period=day', '?period=week', '?period=month'] as $query) {
-            $legacy = $this->request('GET', '/api/food-intake/nutrients'.$query, 200, token: $this->token);
-            self::assertSame(200, $legacy['totalCalories'], 'Legacy periods must exclude future entries.');
+        foreach (['', '?date='.date('Y-m-d')] as $query) {
+            $current = $this->request('GET', '/api/food-intake/nutrients'.$query, 200, token: $this->token);
+            self::assertSame(200, $current['totalCalories'], 'Selected calendar days must exclude future entries.');
             $calories = $this->request('GET', '/api/food-intake/total-calories'.$query, 200, token: $this->token);
             self::assertSame(200, $calories['totalCalories']);
         }
@@ -93,8 +93,8 @@ final class FoodIntakeHistoryTest extends ApiTestCase
         foreach (['2024-02-30', '2024-2-01', '', '0000-01-01', '2024-01-01T10:00:00Z'] as $date) {
             $this->request('POST', '/api/food-intake', 422, ['foodId' => $foodId, 'type' => 'breakfast', 'amount' => 100, 'date' => $date], $this->token);
         }
-        $this->request('GET', '/api/food-intake/nutrients?period=unknown', 422, token: $this->token);
-        $this->request('GET', '/api/food-intake/total-calories?period=', 422, token: $this->token);
+        $this->request('GET', '/api/food-intake/nutrients?period=unknown', 400, token: $this->token);
+        $this->request('GET', '/api/food-intake/total-calories?period=', 400, token: $this->token);
         $created = $this->request('POST', '/api/food-intake', 201, ['foodId' => $foodId, 'type' => 'breakfast', 'amount' => 100, 'date' => null], $this->token);
         self::assertSame(date('Y-m-d'), $created['date']);
     }

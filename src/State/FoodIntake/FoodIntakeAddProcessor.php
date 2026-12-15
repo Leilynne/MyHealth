@@ -13,7 +13,9 @@ use App\Mapper\FoodIntakeMapper;
 use App\Repository\FoodIntakeRepository;
 use App\Repository\FoodRepository;
 use App\Security\SecurityHelperTrait;
+use App\Time\CalendarDays;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * @implements ProcessorInterface<FoodIntakeResource>
@@ -24,6 +26,8 @@ readonly class FoodIntakeAddProcessor implements ProcessorInterface
 
     public function __construct(
         private Security $security,
+        private CalendarDays $calendarDays,
+        private RequestStack $requestStack,
         private FoodIntakeRepository $foodIntakeRepository,
         private FoodRepository $foodRepository,
         private FoodIntakeMapper $foodIntakeMapper,
@@ -41,7 +45,9 @@ readonly class FoodIntakeAddProcessor implements ProcessorInterface
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): FoodIntakeResource
     {
         $user = $this->getUserStrict();
-        $date = null === $data->date ? new \DateTimeImmutable('today') : FoodIntakeDateRange::parse($data->date);
+        $zone = $this->requestStack->getCurrentRequest()?->query->all()['timeZone'] ?? 'UTC';
+        CalendarDays::timezone($zone);
+        $date = null === $data->date ? $this->calendarDays->today($zone) : FoodIntakeDateRange::parse($data->date);
 
         $food = $this->foodRepository->getByIdAndUserId($data->foodId, $user->getId());
 

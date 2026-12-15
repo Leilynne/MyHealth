@@ -20,6 +20,7 @@ readonly class FoodIntakeTotalCaloriesProvider implements ProviderInterface
 
     public function __construct(
         private Security $security,
+        private FoodIntakeDateRange $dates,
         private FoodIntakeRepository $foodIntakeRepository,
     ) {
     }
@@ -32,7 +33,7 @@ readonly class FoodIntakeTotalCaloriesProvider implements ProviderInterface
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): FoodIntakeResource
     {
         $user = $this->getUserStrict();
-        [$from, $to] = FoodIntakeDateRange::resolve($context['filters'] ?? [], allowPeriod: true);
+        [$from, $to] = $this->dates->resolve($context['filters'] ?? []);
         $totals = $this->foodIntakeRepository->totals($user->getId(), $from, $to);
 
         $resource = new FoodIntakeResource();

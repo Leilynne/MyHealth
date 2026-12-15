@@ -24,6 +24,7 @@ readonly class HeartParametersCollectionProvider implements ProviderInterface
 
     public function __construct(
         private Security $security,
+        private MeasurementDateRange $dates,
         private HeartParametersRepository $heartParametersRepository,
         private HeartParametersMapper $heartParametersMapper,
         private CollectionPaginator $collectionPaginator,
@@ -39,7 +40,7 @@ readonly class HeartParametersCollectionProvider implements ProviderInterface
     {
         $user = $this->getUserStrict();
 
-        [$since, $until] = MeasurementDateRange::resolve($context['filters'] ?? []);
+        [$since, $until] = $this->dates->resolve($context['filters'] ?? []);
 
         return $this->collectionPaginator->paginate(
             $this->heartParametersRepository->createFilteredQueryBuilder($user->getId(), $since, $until),

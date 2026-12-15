@@ -9,7 +9,6 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
-use App\ApiResource\Filter\PeriodFilter;
 use App\State\ExerciseSession\ExerciseSessionAddProcessor;
 use App\State\ExerciseSession\ExerciseSessionCollectionProvider;
 use App\State\ExerciseSession\ExerciseSessionTodayTotalKcalProvider;
@@ -23,9 +22,6 @@ use Symfony\Component\Validator\Constraints as Assert;
             uriTemplate: '',
             paginationEnabled: true,
             normalizationContext: ['groups' => [self::OUTPUT]],
-            filters: [
-                PeriodFilter::class,
-            ],
             provider: ExerciseSessionCollectionProvider::class,
             parameters: [
                 'datetimeFrom' => new QueryParameter(description: 'Inclusive first instant, RFC3339 with timezone.', schema: ['type' => 'string', 'format' => 'date-time']),
@@ -36,6 +32,10 @@ use Symfony\Component\Validator\Constraints as Assert;
             uriTemplate: '/today-total',
             normalizationContext: ['groups' => [self::TOTAL]],
             provider: ExerciseSessionTodayTotalKcalProvider::class,
+            parameters: [
+                'date' => new QueryParameter(description: 'Calendar date YYYY-MM-DD. Defaults to today in timeZone.', schema: ['type' => 'string', 'format' => 'date']),
+                'timeZone' => new QueryParameter(description: 'IANA viewing timezone. Defaults to UTC for older clients.', schema: ['type' => 'string']),
+            ],
         ),
         new Post(
             uriTemplate: '',

@@ -10,7 +10,6 @@ use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
-use App\ApiResource\Filter\PeriodFilter;
 use App\State\WeightParameters\WeightParametersAddProcessor;
 use App\State\WeightParameters\WeightParametersCollectionProvider;
 use App\State\WeightParameters\WeightParametersDeleteProcessor;
@@ -24,9 +23,6 @@ use Symfony\Component\Validator\Constraints as Assert;
             uriTemplate: '/weight-parameters',
             paginationEnabled: true,
             normalizationContext: ['groups' => [self::OUTPUT]],
-            filters: [
-                PeriodFilter::class,
-            ],
             provider: WeightParametersCollectionProvider::class,
             parameters: [
                 'datetimeFrom' => new QueryParameter(description: 'Inclusive first instant, RFC3339 with timezone.', schema: ['type' => 'string', 'format' => 'date-time']),

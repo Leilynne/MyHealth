@@ -26,9 +26,9 @@ class ExerciseSessionRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
-    public function totalKcalSince(int $userId, \DateTimeImmutable $since): float
+    public function totalKcalBetween(int $userId, \DateTimeImmutable $since, \DateTimeImmutable $until): float
     {
-        return (float) $this->createFilteredQueryBuilder($userId, $since)
+        return (float) $this->createFilteredQueryBuilder($userId, $since, $until)
             ->select('COALESCE(SUM(e.kcalPerHour * (es.duration / 60.0)), 0)')
             ->resetDQLPart('orderBy')
             ->getQuery()->getSingleScalarResult();

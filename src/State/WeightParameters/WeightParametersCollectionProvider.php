@@ -24,6 +24,7 @@ readonly class WeightParametersCollectionProvider implements ProviderInterface
 
     public function __construct(
         private Security $security,
+        private MeasurementDateRange $dates,
         private WeightParametersRepository $weightParametersRepository,
         private WeightParametersMapper $weightParametersMapper,
         private CollectionPaginator $collectionPaginator,
@@ -39,7 +40,7 @@ readonly class WeightParametersCollectionProvider implements ProviderInterface
     {
         $user = $this->getUserStrict();
 
-        [$since, $until] = MeasurementDateRange::resolve($context['filters'] ?? []);
+        [$since, $until] = $this->dates->resolve($context['filters'] ?? []);
 
         return $this->collectionPaginator->paginate(
             $this->weightParametersRepository->createFilteredQueryBuilder($user->getId(), $since, $until),
