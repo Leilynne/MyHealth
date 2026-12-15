@@ -92,9 +92,9 @@ for role in ci gate deploy; do
   capacity=1
   memory=512m
   cpus=1
-  runner_timeout=2h
+  runner_timeout=10h
   if [ "$role" = gate ]; then label=homelab-gate; capacity=2; memory=256m; cpus=0.5; fi
-  if [ "$role" = deploy ]; then label=homelab-deploy; execution=host; runner_timeout=6h; fi
+  if [ "$role" = deploy ]; then label=homelab-deploy; execution=host; runner_timeout=13h; fi
   directory=$runner_dir/myhealth-$role
   file=/data/.runner
   if [ "$role" = deploy ]; then file=/deploy/.runner; fi

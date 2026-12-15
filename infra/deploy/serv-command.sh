@@ -72,8 +72,8 @@ queue="$serv_home/forgejo-runner/shared-queue.sh"
 if [ ! -f "$queue" ]; then queue="$tooling/queue.sh"; fi
 source "$queue"
 ci_holder="serv-myhealth-job-$$"
-ci_docker run --detach --rm --name "$ci_holder" busybox:1.37 sleep 13800 >/dev/null
-q_acquire "$ci_holder" 0 serv-host "" 2400 20 || {
+ci_docker run --detach --rm --name "$ci_holder" busybox:1.37 sleep 40200 >/dev/null
+q_acquire "$ci_holder" 0 serv-host "" 28800 20 || {
   echo 'Timed out waiting in the shared CI queue' >&2; exit 1;
 }
 bash "$tooling/serv-deploy.sh" "$sha"
