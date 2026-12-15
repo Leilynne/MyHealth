@@ -2,7 +2,7 @@
 
 ## Runtime and upgrade checks
 
-The application targets PHP 8.5, FrankenPHP 1.14.0, Symfony 8.2 and API Platform 5.0.
+The application targets PHP 8.5, FrankenPHP 1.14.1, Symfony 8.2 and API Platform 5.0.
 The Dockerfile pins the base image tag and digest so CI and deployment use the reviewed runtime.
 Dependabot can propose tag and digest updates; validate them with the checks below.
 PHP 8.6 requires a separate compatibility review of the migration tools and PHP extensions.
