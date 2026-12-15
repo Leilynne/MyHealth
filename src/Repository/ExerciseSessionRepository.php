@@ -14,7 +14,10 @@ class ExerciseSessionRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, ExerciseSession::class);
+        parent::__construct(
+            $registry,
+            ExerciseSession::class,
+        );
     }
 
     public function save(ExerciseSession $exerciseSession): void
@@ -31,8 +34,11 @@ class ExerciseSessionRepository extends ServiceEntityRepository
             ->getQuery()->getSingleScalarResult();
     }
 
-    public function createFilteredQueryBuilder(int $userId, ?\DateTimeImmutable $since = null, ?\DateTimeImmutable $until = null): QueryBuilder
-    {
+    public function createFilteredQueryBuilder(
+        int $userId,
+        ?\DateTimeImmutable $since = null,
+        ?\DateTimeImmutable $until = null,
+    ): QueryBuilder {
         $queryBuilder = $this->createQueryBuilder('es')
             ->leftJoin('es.exercise', 'e')
             ->select('es', 'e');
@@ -57,13 +63,25 @@ class ExerciseSessionRepository extends ServiceEntityRepository
 
     public function findByIdAndUserId(int $id, int $userId): ExerciseSession
     {
-        return $this->findOneBy(['id' => $id, 'user' => $userId]) ?? throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
+        return $this->findOneBy([
+            'id' => $id,
+            'user' => $userId,
+        ]) ?? throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
     }
 
-    public function activityRows(int $userId, \DateTimeImmutable $from, \DateTimeImmutable $to, ?int $limit = null): array
-    {
-        $qb = $this->createFilteredQueryBuilder($userId, $from->setTimezone(new \DateTimeZone('UTC')), $to->setTimezone(new \DateTimeZone('UTC')))
-            ->select('es.id, es.performedAt, es.duration, e.name, e.kcalPerHour')->addOrderBy('es.id', 'DESC');
+    public function activityRows(
+        int $userId,
+        \DateTimeImmutable $from,
+        \DateTimeImmutable $to,
+        ?int $limit = null,
+    ): array {
+        $qb = $this->createFilteredQueryBuilder(
+            $userId,
+            $from->setTimezone(new \DateTimeZone('UTC')),
+            $to->setTimezone(new \DateTimeZone('UTC')),
+        )
+            ->select('es.id, es.performedAt, es.duration, e.name, e.kcalPerHour')
+            ->addOrderBy('es.id', 'DESC');
         if (null !== $limit) {
             $qb->setMaxResults($limit);
         }
@@ -73,6 +91,14 @@ class ExerciseSessionRepository extends ServiceEntityRepository
 
     public function activityCount(int $userId, \DateTimeImmutable $from, \DateTimeImmutable $to): int
     {
-        return (int) $this->createFilteredQueryBuilder($userId, $from->setTimezone(new \DateTimeZone('UTC')), $to->setTimezone(new \DateTimeZone('UTC')))->select('COUNT(es.id)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
+        return (int) $this->createFilteredQueryBuilder(
+            $userId,
+            $from->setTimezone(new \DateTimeZone('UTC')),
+            $to->setTimezone(new \DateTimeZone('UTC')),
+        )
+            ->select('COUNT(es.id)')
+            ->resetDQLPart('orderBy')
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 }

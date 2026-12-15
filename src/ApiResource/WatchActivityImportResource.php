@@ -9,13 +9,19 @@ use ApiPlatform\Metadata\Post;
 use App\State\Activity\WatchActivityImportProcessor;
 use Symfony\Component\Serializer\Attribute\Groups;
 
-#[ApiResource(operations: [new Post(
-    uriTemplate: '/watch-activity/import',
-    status: 200,
-    normalizationContext: ['groups' => ['activity:output']],
-    denormalizationContext: ['groups' => ['activity:input']],
-    processor: WatchActivityImportProcessor::class
-)], formats: ['json' => ['application/json', 'application/ld+json']], security: "is_granted('ROLE_USER')")]
+#[ApiResource(
+    operations: [
+        new Post(
+            uriTemplate: '/watch-activity/import',
+            status: 200,
+            normalizationContext: ['groups' => ['activity:output']],
+            denormalizationContext: ['groups' => ['activity:input']],
+            processor: WatchActivityImportProcessor::class,
+        ),
+    ],
+    formats: ['json' => ['application/json', 'application/ld+json']],
+    security: "is_granted('ROLE_USER')",
+)]
 final class WatchActivityImportResource
 {
     #[Groups(['activity:input', 'activity:output'])]

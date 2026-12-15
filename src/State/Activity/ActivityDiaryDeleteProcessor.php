@@ -19,8 +19,12 @@ final readonly class ActivityDiaryDeleteProcessor implements ProcessorInterface
 {
     use SecurityHelperTrait;
 
-    public function __construct(private Security $security, private EntityManagerInterface $em, private ExerciseSessionRepository $manual, private WatchActivityRecordRepository $watch)
-    {
+    public function __construct(
+        private Security $security,
+        private EntityManagerInterface $em,
+        private ExerciseSessionRepository $manual,
+        private WatchActivityRecordRepository $watch,
+    ) {
     }
 
     private function getSecurity(): Security
@@ -28,8 +32,12 @@ final readonly class ActivityDiaryDeleteProcessor implements ProcessorInterface
         return $this->security;
     }
 
-    public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): void
-    {
+    public function process(
+        mixed $data,
+        Operation $operation,
+        array $uriVariables = [],
+        array $context = [],
+    ): void {
         $user = $this->getUserStrict()->getId();
         $id = (int) $uriVariables['id'];
         $this->em->wrapInTransaction(function () use ($user, $id, $uriVariables): void {

@@ -21,8 +21,12 @@ final readonly class WatchActivityImportProcessor implements ProcessorInterface
 {
     use SecurityHelperTrait;
 
-    public function __construct(private Security $security, private EntityManagerInterface $em, private WatchActivityRecordRepository $records, private ActivityImportValidator $validator)
-    {
+    public function __construct(
+        private Security $security,
+        private EntityManagerInterface $em,
+        private WatchActivityRecordRepository $records,
+        private ActivityImportValidator $validator,
+    ) {
     }
 
     private function getSecurity(): Security
@@ -31,8 +35,12 @@ final readonly class WatchActivityImportProcessor implements ProcessorInterface
     }
 
     /** @param WatchActivityImportResource $data */
-    public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): WatchActivityImportResource
-    {
+    public function process(
+        mixed $data,
+        Operation $operation,
+        array $uriVariables = [],
+        array $context = [],
+    ): WatchActivityImportResource {
         $userId = $this->getUserStrict()->getId();
         $batch = $this->validator->validate($data->installationId, $data->records);
 
@@ -43,7 +51,11 @@ final readonly class WatchActivityImportProcessor implements ProcessorInterface
             $out->installationId = $data->installationId;
             foreach ($batch as $record) {
                 $stored = $this->records->lockForImport($userId, $data->installationId, $record);
-                $out->acknowledged[] = ['kind' => $record['kind'], 'recordId' => $record['recordId'], 'sequence' => $record['sequence']];
+                $out->acknowledged[] = [
+                    'kind' => $record['kind'],
+                    'recordId' => $record['recordId'],
+                    'sequence' => $record['sequence'],
+                ];
                 if ($stored->getSequence() > $record['sequence']) {
                     continue;
                 }
@@ -54,7 +66,11 @@ final readonly class WatchActivityImportProcessor implements ProcessorInterface
                     continue;
                 }
                 $stored->applyImport($record);
-                if ('exercise' === $record['kind'] && !$record['deleted'] && $this->records->suppressed($stored, $userId)) {
+                if (
+                    'exercise' === $record['kind']
+                    && !$record['deleted']
+                    && $this->records->suppressed($stored, $userId)
+                ) {
                     $stored->hide();
                 }
                 ++$out->applied;

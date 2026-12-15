@@ -12,7 +12,11 @@ final class ActivityQuery
     public static function days(array $filters): array
     {
         $zone = $filters['timeZone'] ?? 'UTC';
-        if (!is_string($zone) || !in_array($zone, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)) {
+        if (!is_string($zone) || !in_array(
+            $zone,
+            \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC),
+            true,
+        )) {
             throw new BadRequestHttpException('Invalid timeZone.');
         }
         $tz = new \DateTimeZone($zone);
