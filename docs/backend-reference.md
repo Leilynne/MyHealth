@@ -147,4 +147,3 @@ the shared job queue, server setup and the manual deployment button.
 
 See [Dependabot recommendations from GitHub](dependabot.md) for activation,
 coverage limits and importing updates into Forgejo.
-
