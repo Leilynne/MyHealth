@@ -30,7 +30,7 @@ final class CollectionTest extends ApiTestCase
         }
         $this->request('POST', '/api/weight-parameters', 422, ['weight' => 0], $this->token);
         $this->request('POST', '/api/food-intake', 201, ['foodId' => $food['id'], 'amount' => 100, 'type' => 'breakfast'], $this->token);
-        $nutrients = $this->request('GET', '/api/food-intake/nutrients?period=day', 200, token: $this->token);
+        $nutrients = $this->request('GET', '/api/food-intake/nutrients?date='.date('Y-m-d'), 200, token: $this->token);
         self::assertSame(0.5, $nutrients['totalProteins'], 'Nutrient totals must preserve fractions');
         self::assertSame(0.0, (float) $nutrients['totalFats'], 'Zero nutrients must remain zero in totals');
     }
@@ -59,8 +59,9 @@ final class CollectionTest extends ApiTestCase
     public function testFiltersAndUserIsolation(): void
     {
         $this->prepareCollections();
-        $recentWeights = $this->request('GET', '/api/weight-parameters?period=day', 200, token: $this->token);
-        self::assertTrue(1 === $recentWeights['totalItems'] && 72.5 === $recentWeights['member'][0]['weight'], 'Period filters must apply before pagination');
+        $range = http_build_query(['datetimeFrom' => new \DateTimeImmutable('-1 day')->format(DATE_RFC3339), 'datetimeTo' => new \DateTimeImmutable('+1 second')->format(DATE_RFC3339)]);
+        $recentWeights = $this->request('GET', '/api/weight-parameters?'.$range, 200, token: $this->token);
+        self::assertTrue(1 === $recentWeights['totalItems'] && 72.5 === $recentWeights['member'][0]['weight'], 'Explicit datetime filters must apply before pagination');
         $storedWeights = $this->request('GET', '/api/weight-parameters?page=2', 200, token: $this->token);
         self::assertNotSame(0.0, fmod((float) $storedWeights['member'][0]['weight'], 1), 'Fractional weights must survive database hydration');
         $filteredFoods = $this->request('GET', '/api/food?name=Fractional', 200, token: $this->token);

@@ -19,6 +19,7 @@ use App\State\Activity\ActivityDiaryProvider;
             normalizationContext: ['skip_null_values' => false],
             provider: ActivityDiaryProvider::class,
             parameters: [
+                'date' => new QueryParameter(description: 'Single calendar date YYYY-MM-DD, mutually exclusive with dateFrom/dateTo.'),
                 'dateFrom' => new QueryParameter(description: 'Inclusive first date, YYYY-MM-DD.'),
                 'dateTo' => new QueryParameter(description: 'Inclusive last date, YYYY-MM-DD. Up to 366 days.'),
                 'timeZone' => new QueryParameter(description: 'IANA timezone, defaults to UTC.'),

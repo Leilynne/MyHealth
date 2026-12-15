@@ -23,6 +23,7 @@ readonly class FoodIntakeCollectionProvider implements ProviderInterface
 
     public function __construct(
         private Security $security,
+        private FoodIntakeDateRange $dates,
         private FoodIntakeRepository $foodIntakeRepository,
         private FoodIntakeMapper $foodIntakeMapper,
         private CollectionPaginator $collectionPaginator,
@@ -37,7 +38,7 @@ readonly class FoodIntakeCollectionProvider implements ProviderInterface
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): PaginatorInterface
     {
         $user = $this->getUserStrict();
-        [$from, $to] = FoodIntakeDateRange::resolve($context['filters'] ?? []);
+        [$from, $to] = $this->dates->resolve($context['filters'] ?? []);
 
         return $this->collectionPaginator->paginate(
             $this->foodIntakeRepository->createFilteredQueryBuilder($user->getId(), $from, $to),

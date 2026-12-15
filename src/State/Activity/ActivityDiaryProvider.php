@@ -10,6 +10,7 @@ use App\ApiResource\ActivityDiaryResource;
 use App\Repository\ExerciseSessionRepository;
 use App\Repository\WatchActivityRecordRepository;
 use App\Security\SecurityHelperTrait;
+use App\Time\CalendarDays;
 use App\WatchActivity\ActivityQuery;
 use Symfony\Bundle\SecurityBundle\Security;
 
@@ -20,6 +21,7 @@ final readonly class ActivityDiaryProvider implements ProviderInterface
 
     public function __construct(
         private Security $security,
+        private CalendarDays $calendarDays,
         private ExerciseSessionRepository $manual,
         private WatchActivityRecordRepository $watch,
     ) {
@@ -37,7 +39,7 @@ final readonly class ActivityDiaryProvider implements ProviderInterface
     ): ActivityDiaryResource {
         $user = $this->getUserStrict()->getId();
         $filters = $context['filters'] ?? [];
-        [$from, $to] = ActivityQuery::days($filters);
+        [$from, $to] = $this->calendarDays->resolve($filters);
         $page = ActivityQuery::number($filters, 'page', 1, 1000);
         $size = ActivityQuery::number($filters, 'itemsPerPage', 30, 100);
         $offset = ($page - 1) * $size;

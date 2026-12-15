@@ -12,7 +12,6 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
 use App\ApiResource\Filter\FoodIntakeFilter;
-use App\ApiResource\Filter\PeriodFilter;
 use App\Enum\FoodIntakeTypeEnum;
 use App\State\FoodIntake\FoodIntakeAddProcessor;
 use App\State\FoodIntake\FoodIntakeCollectionProvider;
@@ -32,7 +31,8 @@ use Symfony\Component\Validator\Constraints as Assert;
             normalizationContext: ['groups' => [self::OUTPUT]],
             provider: FoodIntakeCollectionProvider::class,
             parameters: [
-                'date' => new QueryParameter(description: 'Calendar day, YYYY-MM-DD. Defaults to today.', schema: ['type' => 'string', 'format' => 'date']),
+                'timeZone' => new QueryParameter(description: 'IANA timezone for an omitted date. Defaults to UTC.', schema: ['type' => 'string']),
+                'date' => new QueryParameter(description: 'Calendar day, YYYY-MM-DD. Defaults to today in timeZone.', schema: ['type' => 'string', 'format' => 'date']),
                 'dateFrom' => new QueryParameter(description: 'Inclusive first day, YYYY-MM-DD. Requires dateTo.', schema: ['type' => 'string', 'format' => 'date']),
                 'dateTo' => new QueryParameter(description: 'Inclusive last day, YYYY-MM-DD. Requires dateFrom.', schema: ['type' => 'string', 'format' => 'date']),
             ],
@@ -42,8 +42,9 @@ use Symfony\Component\Validator\Constraints as Assert;
             read: false,
             processor: FoodIntakeDeleteByTypeProcessor::class,
             parameters: [
+                'timeZone' => new QueryParameter(description: 'IANA timezone for an omitted date. Defaults to UTC.', schema: ['type' => 'string']),
                 FoodIntakeFilter::NAME => new QueryParameter(filter: FoodIntakeFilter::class, required: true),
-                'date' => new QueryParameter(description: 'Day to clear, YYYY-MM-DD. Defaults to today.', schema: ['type' => 'string', 'format' => 'date']),
+                'date' => new QueryParameter(description: 'Day to clear, YYYY-MM-DD. Defaults to today in timeZone.', schema: ['type' => 'string', 'format' => 'date']),
             ],
         ),
         new Delete(
@@ -57,14 +58,15 @@ use Symfony\Component\Validator\Constraints as Assert;
             normalizationContext: ['groups' => [self::OUTPUT]],
             denormalizationContext: ['groups' => [self::INPUT]],
             processor: FoodIntakeAddProcessor::class,
+            parameters: ['timeZone' => new QueryParameter(description: 'IANA timezone for an omitted date. Defaults to UTC.', schema: ['type' => 'string'])],
         ),
         new Get(
             uriTemplate: '/food-intake/total-calories',
             normalizationContext: ['groups' => [self::TOTAL_CALORIES]],
             provider: FoodIntakeTotalCaloriesProvider::class,
             parameters: [
-                PeriodFilter::NAME => new QueryParameter(filter: PeriodFilter::class),
-                'date' => new QueryParameter(description: 'Calendar day, YYYY-MM-DD. Defaults to today.', schema: ['type' => 'string', 'format' => 'date']),
+                'timeZone' => new QueryParameter(description: 'IANA timezone for an omitted date. Defaults to UTC.', schema: ['type' => 'string']),
+                'date' => new QueryParameter(description: 'Calendar day, YYYY-MM-DD. Defaults to today in timeZone.', schema: ['type' => 'string', 'format' => 'date']),
                 'dateFrom' => new QueryParameter(description: 'Inclusive first day, YYYY-MM-DD. Requires dateTo.', schema: ['type' => 'string', 'format' => 'date']),
                 'dateTo' => new QueryParameter(description: 'Inclusive last day, YYYY-MM-DD. Requires dateFrom.', schema: ['type' => 'string', 'format' => 'date']),
             ],
@@ -74,8 +76,8 @@ use Symfony\Component\Validator\Constraints as Assert;
             normalizationContext: ['groups' => [self::TOTAL_NUTRIENTS]],
             provider: FoodIntakeTotalNutrientsProvider::class,
             parameters: [
-                PeriodFilter::NAME => new QueryParameter(filter: PeriodFilter::class),
-                'date' => new QueryParameter(description: 'Calendar day, YYYY-MM-DD. Defaults to today.', schema: ['type' => 'string', 'format' => 'date']),
+                'timeZone' => new QueryParameter(description: 'IANA timezone for an omitted date. Defaults to UTC.', schema: ['type' => 'string']),
+                'date' => new QueryParameter(description: 'Calendar day, YYYY-MM-DD. Defaults to today in timeZone.', schema: ['type' => 'string', 'format' => 'date']),
                 'dateFrom' => new QueryParameter(description: 'Inclusive first day, YYYY-MM-DD. Requires dateTo.', schema: ['type' => 'string', 'format' => 'date']),
                 'dateTo' => new QueryParameter(description: 'Inclusive last day, YYYY-MM-DD. Requires dateFrom.', schema: ['type' => 'string', 'format' => 'date']),
             ],

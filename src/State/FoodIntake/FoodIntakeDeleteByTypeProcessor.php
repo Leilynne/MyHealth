@@ -24,6 +24,7 @@ readonly class FoodIntakeDeleteByTypeProcessor implements ProcessorInterface
 
     public function __construct(
         private Security $security,
+        private FoodIntakeDateRange $dates,
         private FoodIntakeRepository $foodIntakeRepository,
         private RequestStack $requestStack,
     ) {
@@ -49,7 +50,7 @@ readonly class FoodIntakeDeleteByTypeProcessor implements ProcessorInterface
         if (array_key_exists('dateFrom', $filters) || array_key_exists('dateTo', $filters) || array_key_exists('period', $filters)) {
             throw new BadRequestHttpException('Deleting by type accepts a single date only.');
         }
-        [$date] = FoodIntakeDateRange::resolve($filters);
+        [$date] = $this->dates->resolve($filters);
 
         $this->foodIntakeRepository->removeByFilters($user->getId(), $foodIntakeType, $date);
     }

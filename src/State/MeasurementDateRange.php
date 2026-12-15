@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace App\State;
 
-use App\Enum\PeriodEnum;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /** Exact UTC instants: inclusive lower bound and exclusive upper bound. */
-final class MeasurementDateRange
+final readonly class MeasurementDateRange
 {
     /** @return array{?\DateTimeImmutable, ?\DateTimeImmutable} */
-    public static function resolve(array $filters, bool $calendarDay = false): array
+    public function resolve(array $filters): array
     {
-        if (array_key_exists('datetimeFrom', $filters) || array_key_exists('datetimeTo', $filters)) {
-            if (array_key_exists('period', $filters)) {
-                throw new BadRequestHttpException('Use period or datetimeFrom/datetimeTo separately.');
+        if (array_key_exists('period', $filters)) {
+            throw new BadRequestHttpException('period has been removed; use datetimeFrom and datetimeTo.');
+        }
+        foreach (['date', 'dateFrom', 'dateTo', 'timeZone'] as $key) {
+            if (array_key_exists($key, $filters)) {
+                throw new BadRequestHttpException('Measurements accept datetimeFrom and datetimeTo, not calendar filters.');
             }
+        }
+        if (array_key_exists('datetimeFrom', $filters) || array_key_exists('datetimeTo', $filters)) {
             $from = self::parse($filters['datetimeFrom'] ?? null);
             $to = self::parse($filters['datetimeTo'] ?? null);
             if ($from >= $to) {
@@ -26,19 +30,7 @@ final class MeasurementDateRange
             return [$from, $to];
         }
 
-        $value = $filters['period'] ?? null;
-        if (null === $value) {
-            return [null, null];
-        }
-        if (!is_string($value) || null === ($period = PeriodEnum::tryFrom($value))) {
-            throw new BadRequestHttpException('period must be day, week, or month.');
-        }
-
-        return [match ($period) {
-            PeriodEnum::Day => new \DateTimeImmutable($calendarDay ? 'today' : '-1 day'),
-            PeriodEnum::Week => new \DateTimeImmutable('-1 week'),
-            PeriodEnum::Month => new \DateTimeImmutable('-1 month'),
-        }, null];
+        return [null, null];
     }
 
     private static function parse(mixed $value): \DateTimeImmutable

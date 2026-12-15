@@ -10,7 +10,7 @@ use App\ApiResource\ActivitySummaryResource;
 use App\Repository\ExerciseSessionRepository;
 use App\Repository\WatchActivityRecordRepository;
 use App\Security\SecurityHelperTrait;
-use App\WatchActivity\ActivityQuery;
+use App\Time\CalendarDays;
 use App\WatchActivity\EnergyIntervals;
 use Symfony\Bundle\SecurityBundle\Security;
 
@@ -21,6 +21,7 @@ final readonly class ActivitySummaryProvider implements ProviderInterface
 
     public function __construct(
         private Security $security,
+        private CalendarDays $calendarDays,
         private ExerciseSessionRepository $manual,
         private WatchActivityRecordRepository $watch,
     ) {
@@ -37,15 +38,15 @@ final readonly class ActivitySummaryProvider implements ProviderInterface
         array $context = [],
     ): ActivitySummaryResource {
         $user = $this->getUserStrict()->getId();
-        [$from, $until] = ActivityQuery::days($context['filters'] ?? []);
+        [$from, $until] = $this->calendarDays->resolve($context['filters'] ?? []);
         $days = [];
         $manual = [];
         foreach ($this->manual->activityRows($user, $from, $until) as $row) {
             $date = $row['performedAt']->setTimezone($from->getTimezone())->format('Y-m-d');
             $manual[$date] = ($manual[$date] ?? 0) + $row['kcalPerHour'] * $row['duration'] / 60;
         }
-        for ($day = $from; $day < $until; $day = $day->modify('+1 day')) {
-            $end = $day->modify('+1 day');
+        for ($day = $from; $day < $until; $day = CalendarDays::next($day)) {
+            $end = CalendarDays::next($day);
             $startMs = $day->getTimestamp() * 1000;
             $endMs = $end->getTimestamp() * 1000;
             [$energy, $covered] = EnergyIntervals::summarize(

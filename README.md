@@ -34,6 +34,7 @@ docker compose exec php php bin/console doctrine:migrations:migrate --no-interac
 
 Измерения передаются как UTC RFC 3339 со смещением, календарные даты питания
 и рождения — как `YYYY-MM-DD`.
+[Контракт календарных дней и часовых поясов](docs/calendar-days.md).
 
 ## Проверки
 
